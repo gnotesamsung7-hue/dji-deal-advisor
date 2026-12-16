@@ -27,10 +27,12 @@ SEARCH_LOCATION = "Quezon City"
 SEARCH_TERMS = [
     "DJI Mini 4 Pro", "DJI Mini 3 Pro", "DJI Mini 3", "DJI Neo 2", "DJI Neo",
     "DJI Avata 2", "DJI Avata 1", "DJI Air 3", "DJI Mavic 3",
+    "DJI Avata 360", "DJI Lito X1", "DJI Lito 1",
 ]
 
 # Used secondhand resale value in PHP, standard kit (drone + basic RC + 1 battery).
 # Avata 1/2 are priced as the goggles + motion-controller combo, the usual PH bundle.
+# Avata 360 is priced as its base kit (drone + DJI RC 2), the cheapest PH bundle.
 # Checked 2026-12-16 against Carousell PH listings and PH launch prices.
 # Keep in step with MODELS in www/index.html. Re-check every month.
 BENCHMARKS_PHP = {
@@ -43,6 +45,9 @@ BENCHMARKS_PHP = {
     "DJI Avata 1": 24000,
     "DJI Air 3": 45000,
     "DJI Mavic 3": 60000,
+    "DJI Avata 360": 29000,
+    "DJI Lito X1": 15000,
+    "DJI Lito 1": 12000,
 }
 
 # Selectors kept in one place for easy updates when Facebook changes.

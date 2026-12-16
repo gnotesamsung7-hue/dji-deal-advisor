@@ -1,6 +1,6 @@
 # GabrielFPV DJI Deal Advisor – User Guide
 
-Version 2.1.0 · Updated 2026-12-16
+Version 2.2.0 · Updated 2026-12-16
 
 ## What it is
 
@@ -151,4 +151,4 @@ To print a QR card, open `www/qr-card.html` on your PC and click **Print card**.
 
 ## Version
 
-App version 2.1.0 · Released 2026-12-16
+App version 2.2.0 · Released 2026-12-16

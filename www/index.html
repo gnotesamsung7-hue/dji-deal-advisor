@@ -2599,7 +2599,7 @@ var qrcode = function() {
 "use strict";
 
 /* ---------- Version (the only place to change it; the Android build reads it too) ---------- */
-const VERSION = "2.1.0";
+const VERSION = "2.2.0";
 const APK_URL = "https://github.com/gnotesamsung7-hue/dji-deal-advisor/releases/latest/download/dji-deal-advisor.apk";
 document.querySelectorAll(".ver").forEach(el => el.textContent = VERSION);
 const IS_ANDROID = !!window.AndroidBridge;
@@ -2609,11 +2609,13 @@ if (!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia)) documen
 /* ---------- Settings ---------- */
 // Used secondhand resale value in PHP, standard kit (drone + basic RC + 1 battery).
 // Avata 1/2 are priced as the goggles + motion-controller combo, the usual PH bundle.
+// Avata 360 is priced as its base kit (drone + DJI RC 2), the cheapest PH bundle.
 // Checked 2026-12-16 against Carousell PH listings and PH launch prices. Keep in step
 // with BENCHMARKS_PHP in desktop/dji_marketplace_watcher.py. Re-check every month.
 const MODELS = {
   "DJI Mini 4 Pro": 28000, "DJI Mini 3 Pro": 24000, "DJI Mini 3": 17000,
-  "DJI Neo 2": 9500, "DJI Neo": 7000, "DJI Avata 2": 34000, "DJI Avata 1": 24000,
+  "DJI Neo 2": 9500, "DJI Neo": 7000, "DJI Lito X1": 15000, "DJI Lito 1": 12000,
+  "DJI Avata 2": 34000, "DJI Avata 1": 24000, "DJI Avata 360": 29000,
   "DJI Air 3": 45000, "DJI Mavic 3": 60000
 };
 const KIT_ADJ = { standard: 0, fmc: 0.08, drone_only: -0.12 };      // Fly More Combo adds value

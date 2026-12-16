@@ -37,6 +37,9 @@ Source of truth for decisions. Update on every change.
 | Avata 1 | 24,000 | Launched 59,800 (2022); no PH used data – low confidence |
 | Air 3 | 45,000 | No PH used data; US used ~US$980–1,030 – medium/low confidence |
 | Mavic 3 | 60,000 | No PH used data; US used Classic ~US$1,400 – low confidence |
+| Avata 360 | 29,000 | Base kit (drone + RC 2). New PH 38,290; combos 47,890. Out Apr 2026; US used Motion combo ~90% of new, EU used RC 2 kit €569 – medium confidence |
+| Lito X1 | 15,000 | New PH 22,690 (Lazada sale 19,690). Out Apr 2026; MY used ~RM1,000 – medium confidence |
+| Lito 1 | 12,000 | New PH 17,390–18,390 (Lazada sale 15,651); EU used €269 – medium confidence |
 
 Kept in two places: `MODELS` in `www/index.html` and `BENCHMARKS_PHP` in `desktop/dji_marketplace_watcher.py`. Change both.
 Known limit: the Avata "Drone only" kit (−12%) is far too high; the drone alone sells for well under half the combo.
@@ -53,6 +56,7 @@ GitHub Secrets (Repo → Settings → Secrets and variables → Actions → New 
 Losing the keystore means phones must uninstall the app to get updates (and lose their data). Keep the USB backup.
 
 ## Status
+- 2.2.0 (2026-12-16): added Avata 360, Lito X1, Lito 1 (app + PC scanner).
 - 2.1.0 (2026-12-16): first Android build. Tested in headless Chrome at phone size with a fake bridge (25/25). Java compile-checked against stand-in classes only. Not yet built on Actions or tried on a real phone.
 
 ## Open ideas (not built)
