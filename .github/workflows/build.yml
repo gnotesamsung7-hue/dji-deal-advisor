@@ -1,0 +1,91 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'desktop/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the QR card version matches the app
+        run: |
+          APP=$(grep -oP 'const VERSION = "\K[^"]+' www/index.html)
+          CARD=$(grep -oP 'id="cardVersion">\K[^<]+' www/qr-card.html)
+          echo "App version: $APP  Card version: $CARD"
+          if [ "$APP" != "$CARD" ]; then
+            echo "::error::Change the version in www/qr-card.html to $APP"
+            exit 1
+          fi
+          echo "APP_VERSION=$APP" >> "$GITHUB_ENV"
+
+      - name: Check the signing secrets are set
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          for n in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!n}" ]; then
+              echo "::error::GitHub Secret $n is missing. See NOTES.md, 'Signing'."
+              exit 1
+            fi
+          done
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Restore the signing keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
+          echo "KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+
+      - name: Build the signed APK
+        working-directory: android
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: gradle assembleRelease --no-daemon --stacktrace
+
+      - name: Remove the keystore from the runner
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"
+
+      - name: Name the APK
+        run: cp android/app/build/outputs/apk/release/app-release.apk dji-deal-advisor.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dji-deal-advisor-apk
+          path: dji-deal-advisor.apk
+
+      # The QR code points to releases/latest/download/dji-deal-advisor.apk,
+      # so the file name here must stay exactly dji-deal-advisor.apk.
+      - name: Publish as the latest release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.APP_VERSION }}-build${{ github.run_number }}
+          name: DJI Deal Advisor v${{ env.APP_VERSION }} (build ${{ github.run_number }})
+          files: dji-deal-advisor.apk
+          make_latest: true
