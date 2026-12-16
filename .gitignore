@@ -1,0 +1,19 @@
+# Secrets never go in this public repo
+*.jks
+*.keystore
+*.p12
+.env
+secrets*
+
+# Your business data stays on your PC and phone
+dji_marketplace_deals.json
+dji_marketplace_deals.csv
+gabrielfpv_advisor_backup*.json
+gabrielfpv_dji_ledger*.csv
+
+# Build output
+.gradle/
+build/
+local.properties
+*.apk
+__pycache__/
