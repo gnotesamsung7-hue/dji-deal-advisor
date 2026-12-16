@@ -2,6 +2,10 @@ package com.gabrielfpv.dealadvisor;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -37,6 +41,8 @@ public class MainActivity extends Activity {
     private static final String START_URL = "https://" + HOST + "/assets/index.html";
     private static final int FILE_REQUEST = 1001;
     private static final int CAMERA_REQUEST = 1002;
+    private static final int NOTIFY_REQUEST = 1003;
+    private static final String NOTIFY_PERMISSION = "android.permission.POST_NOTIFICATIONS";
 
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
@@ -182,6 +188,23 @@ public class MainActivity extends Activity {
         return "";
     }
 
+    private boolean canNotify() {
+        return Build.VERSION.SDK_INT < 33 || checkSelfPermission(NOTIFY_PERMISSION) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private void showNotification(String title, String text) {
+        if (!canNotify()) return;
+        NotificationManager nm = getSystemService(NotificationManager.class);
+        nm.createNotificationChannel(new NotificationChannel("alerts", "STRONG BUY alerts", NotificationManager.IMPORTANCE_HIGH));
+        Intent open = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        PendingIntent pi = PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        Notification n = new Notification.Builder(this, "alerts")
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setContentTitle(title).setContentText(text)
+                .setAutoCancel(true).setContentIntent(pi).build();
+        nm.notify((int) (System.currentTimeMillis() & 0x0fffffff), n);
+    }
+
     private void openExternal(String url) {
         Uri u = Uri.parse(url);
         String scheme = u.getScheme();
@@ -200,6 +223,18 @@ public class MainActivity extends Activity {
             String t = pendingShare;
             pendingShare = "";
             return t;
+        }
+
+        /** Shows a phone notification (used for STRONG BUY alerts). */
+        @JavascriptInterface
+        public void notify(String title, String text) {
+            runOnUiThread(() -> showNotification(title == null ? "" : title, text == null ? "" : text));
+        }
+
+        /** Asks once for permission to show notifications (Android 13 and newer). */
+        @JavascriptInterface
+        public void askNotify() {
+            runOnUiThread(() -> { if (!canNotify()) requestPermissions(new String[]{NOTIFY_PERMISSION}, NOTIFY_REQUEST); });
         }
 
         @JavascriptInterface

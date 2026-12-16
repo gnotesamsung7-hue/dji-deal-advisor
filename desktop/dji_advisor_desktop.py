@@ -10,6 +10,7 @@ Scanning also needs: pip install playwright && playwright install chromium
 
 import sys
 import threading
+import time
 from pathlib import Path
 
 import webview
@@ -21,6 +22,7 @@ HTML_FILE = next((p for p in (RESOURCE_DIR / "dji_deal_advisor_v2.html",
                               RESOURCE_DIR.parent / "www" / "index.html") if p.exists()),
                  RESOURCE_DIR / "dji_deal_advisor_v2.html")
 DEALS_JSON = APP_DIR / "dji_marketplace_deals.json"
+SCAN = {"running": False, "finished": 0, "count": 0, "error": ""}   # shared with the page via scan_status()
 
 
 class DesktopBridge:
@@ -32,21 +34,31 @@ class DesktopBridge:
             return ""
         return DEALS_JSON.read_text(encoding="utf-8")
 
-    def trigger_playwright_scan(self):
-        """Start the Marketplace scan in a background daemon thread."""
+    def trigger_playwright_scan(self, headless=False):
+        """Start the Marketplace scan in a background daemon thread. Hourly auto-scans pass headless=True."""
+        if SCAN["running"]:
+            return "A scan is already running."
         try:
             import dji_marketplace_watcher as watcher
         except Exception as exc:
             return f"Scanner not available: {exc}"
 
         def worker():
+            SCAN.update(running=True, error="")
             try:
-                watcher.run_scan(headless=False)
+                SCAN["count"] = watcher.run_scan(headless=bool(headless))
             except Exception as exc:
+                SCAN["error"] = str(exc)
                 print(f"Scan failed: {exc}", file=sys.stderr)
+            finally:
+                SCAN.update(running=False, finished=time.time())
 
         threading.Thread(target=worker, daemon=True).start()
-        return "Scan started. A browser window will open. Load results when it finishes."
+        return "Scan started in the background." if headless else "Scan started. A browser window will open."
+
+    def scan_status(self):
+        """Lets the page know when a scan has finished."""
+        return dict(SCAN)
 
     def save_backup_to_disk(self, filename, content):
         """Write a JSON or CSV backup into the app folder. Only plain file names are allowed."""

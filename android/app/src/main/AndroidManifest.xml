@@ -6,6 +6,8 @@
     <!-- Camera: point at a Marketplace listing and read the price and model. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <!-- STRONG BUY alerts from the PC scanner (Android 13+ asks once). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:label="@string/app_name"

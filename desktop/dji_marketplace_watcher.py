@@ -28,6 +28,7 @@ SEARCH_TERMS = [
     "DJI Mini 4 Pro", "DJI Mini 3 Pro", "DJI Mini 3", "DJI Neo 2", "DJI Neo",
     "DJI Avata 2", "DJI Avata 1", "DJI Air 3", "DJI Mavic 3",
     "DJI Avata 360", "DJI Lito X1", "DJI Lito 1",
+    "DJI Goggles 3", "DJI Goggles N3", "DJI Goggles Integra", "DJI Goggles 2", "DJI FPV Goggles V2",
 ]
 
 # Used secondhand resale value in PHP, standard kit (drone + basic RC + 1 battery).
@@ -48,6 +49,12 @@ BENCHMARKS_PHP = {
     "DJI Avata 360": 29000,
     "DJI Lito X1": 15000,
     "DJI Lito 1": 12000,
+    # Goggles, priced as sold (used PH estimates, Dec 2026)
+    "DJI Goggles 3": 20000,
+    "DJI Goggles N3": 8500,
+    "DJI Goggles Integra": 14000,
+    "DJI Goggles 2": 12000,
+    "DJI FPV Goggles V2": 8000,
 }
 
 # Selectors kept in one place for easy updates when Facebook changes.
@@ -71,12 +78,15 @@ def parse_price(text):
 
 
 def match_model(title):
+    """The model named first in the title wins ("Goggles N3 for Neo" is goggles);
+    on a tie the longer name wins ("Mini 3 Pro" over "Mini 3")."""
     t = title.lower()
-    # Longest names first so "Mini 3 Pro" wins over "Mini 3".
-    for name in sorted(BENCHMARKS_PHP, key=len, reverse=True):
-        if name.lower().replace("dji ", "") in t:
-            return name
-    return None
+    best = None
+    for name in BENCHMARKS_PHP:
+        m = re.search(re.escape(name.lower().replace("dji ", "")) + r"\b", t)
+        if m and (best is None or (m.start(), -len(name)) < (best[0], -len(best[1]))):
+            best = (m.start(), name)
+    return best[1] if best else None
 
 
 def score_listing(title, price, model):

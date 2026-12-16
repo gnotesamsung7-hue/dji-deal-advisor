@@ -1,6 +1,6 @@
 # GabrielFPV DJI Deal Advisor – User Guide
 
-Version 2.4.0 · Updated 2026-12-16
+Version 2.5.0 · Updated 2026-12-16
 
 ## What it is
 
@@ -97,13 +97,20 @@ No scan yet? Tap **Load QC sample deals** to try the app.
 
 1. Go to **2 Pre-Buy**.
 2. Pick the **Model** and the **Kit** (what comes with the drone). See **Pick the right kit** below.
-3. Type the **Asking price**, the **Repair / consumables** cost, and the **Battery cycle count**.
+3. Type the **Asking price** and the **Repair / consumables** cost.
+   Under **Batteries that come with it**, set the batteries and their cycle counts.
 4. Pick the **DJI binding** and **Condition**.
 5. Tap **Analyze**. A verdict appears.
 6. Tap **Copy script** to get a message for the seller in Taglish.
 7. Tap **Open FB** to go back to the listing.
 
 If the verdict says **PASS - BOUND / LOCKED**, do not pay. Ask the seller to unbind the drone first.
+
+If the verdict says **BUY - PARTS-OUT TARGET (bound: parts only)**, the drone is locked, but its parts are still worth more than the price. Buy it only to take apart. The core board is counted as worth nothing, because the lock lives on it.
+
+If the verdict says **PASS - SCAM RISK**, walk away. See **Check the seller** below.
+
+You can also pick DJI goggles in the **Model** list: Goggles 3, Goggles N3, Goggles Integra, Goggles 2 and FPV Goggles V2. Goggles are priced as sold, so there is no kit, battery or parts list for them.
 
 ### Pick the right kit
 
@@ -124,6 +131,77 @@ Under the list you see how the kit value is made. Example: "Kit value PHP 21,500
 Kits that don't exist for a model are greyed out. For example, goggles kits are greyed out for the Mini 4 Pro.
 
 When you share or photograph a listing, the app guesses the kit from words like "Fly More", "RC 2", "drone only" or "goggles". Check it before you trust the verdict.
+
+### Add the batteries and hub
+
+Picking a kit fills in its usual batteries and hub. Change them to match what the seller really has.
+
+1. Under **Batteries that come with it**, pick how many: **No battery**, **1 battery**, up to **6 batteries**.
+2. A box appears for each battery. Type its cycle count. You find it in DJI Fly, in the battery info.
+3. Tick **Charging hub included** if a hub comes with it.
+
+Batteries lose value as cycles go up. Up to 50 cycles counts as full value. Over 300 cycles counts as about one third.
+
+### Check the seller (scam warning)
+
+1. Open **Seller check (scam warning)** in **2 Pre-Buy**.
+2. Tick every warning sign that fits. Examples: mailing only, deposit first, a brand new item priced below used ones.
+3. The app ticks some signs by itself when the listing text gives them away.
+
+Each sign adds points. At 4 points the verdict changes to **PASS - SCAM RISK**. At 2 or 3 points you see a warning line, and the seller script asks for a mall meetup with no deposit.
+
+### Check the parts value (parts-out)
+
+1. Scroll down to **Parts-out: what each part is worth**.
+2. You see every part of that drone with its used price. This includes the controller, each battery and the hub.
+3. Untick parts that are broken or missing.
+4. The total shows what you can earn by selling every ticked part.
+
+### See the DJI Neo parts in 3D
+
+1. Tap **DJI Neo 3D parts view**.
+2. Drag to turn the drone. Pinch or scroll to zoom.
+3. Tap **Exploded** to pull the parts apart. Tap **Assembled** to put them back. The **Explode** slider works too.
+4. Tap a part, or pick it in the list. Its name and used price appear.
+
+### Keep track of harvested parts
+
+1. In **2 Pre-Buy**, tick the parts you will sell.
+2. Tap **Save teardown to Parts**. The parts go to **6 Parts**, and a PARTS-OUT entry goes to **4 Ledger**.
+3. In **6 Parts**, change any asking price if you like.
+4. When a part sells, tap **IN STOCK**. It changes to **SOLD**. Type the real price under **Sold for** if it was different.
+5. When every part is sold, the ledger entry turns **SOLD** by itself. The dashboard then counts its profit.
+
+### Save a unit record
+
+1. In **4 Ledger**, tap **Record** on a drone.
+2. Type the serial number, the seller and the meetup place.
+3. Tick the box when you have checked in DJI Fly that it is unbound.
+4. Tap **Save current checklist result** to keep your 15-point check score.
+5. Add up to 4 photos with **Camera** or **Upload photo**. Good photos: the unit, the serial label and the receipt.
+6. Tap **Save record**. A check mark appears on the **Record** button.
+
+If you type a serial number that is already in your records, a red warning appears. The same unit coming back can mean it was stolen and sold again.
+
+### Update your prices
+
+1. Tap **Prices** at the top.
+2. Change any benchmark, battery, controller, hub or part price.
+3. **Market** shows the middle asking price of listings you scanned, pasted or photographed in the last 30 days.
+4. When there are 3 or more listings, **Suggested** shows a new benchmark. Tap **Use** to copy it in.
+5. Tap **Save prices**. Every verdict uses the new prices, on all your synced devices.
+
+**Reset all to built-in** puts back the prices the app came with.
+
+### Get STRONG BUY alerts on your phone
+
+1. Turn on cloud sync on your PC and your phone.
+2. In the PC app, go to **1 Deal Queue**. Tick **Auto-scan every hour**.
+3. The PC app scans Facebook Marketplace every hour, without opening a window.
+4. Each new STRONG BUY listing becomes an alert. Your phone shows it and gives a notification. Allow notifications when asked.
+5. Tap **Alerts** to see them. Tap **Analyze Now →** to check one, or **Dismiss** to remove it. A dismissed listing will not alert again.
+
+The PC app must stay open for the hourly scan.
 
 ### Prepare a sale
 
@@ -209,6 +287,7 @@ Do this once. It takes about 10 minutes on your PC.
 6. Pick **Singapore (asia-southeast1)**. Choose **Start in locked mode**. Click **Enable**.
 7. Copy the link at the top of the **Data** tab. This is your **Database URL**.
 8. Open the **Rules** tab. Delete everything. Paste the text from `firebase-rules.json` in the repo. Click **Publish**.
+   If you set up sync before version 2.5.0, do this step again. The new rules let unit photos sync.
 9. Click the gear icon, then **Project settings**. Copy the **Web API key**.
    If it is empty, add a web app first: click the **</>** icon, name it `deal-advisor`, and click **Register app**.
 10. Save the Database URL, Web API key, email and password in `Documents\Secrets\dji-deal-advisor\secrets.txt`. Copy the folder to your USB backup.
@@ -220,7 +299,7 @@ Do this once. It takes about 10 minutes on your PC.
 - Back up after every busy day.
 - Turn on cloud sync so your phone and PC keep the same ledger.
 - The market prices behind the verdicts were checked in December 2026. Prices drop over time, so check them every month.
-- Over 150 battery cycles lowers the resale estimate.
+- Type real battery cycle counts. A battery over 200 cycles is worth about half.
 - To update the app, scan the QR code again and install. Your data stays.
 
 ## If something goes wrong
@@ -237,9 +316,13 @@ Do this once. It takes about 10 minutes on your PC.
 - If sync says "Wrong email or password", check them in your Secrets file.
 - If sync says "Firebase refused", paste the rules from `firebase-rules.json` again and click **Publish**.
 - If sync says "The Web API key is wrong", copy it again from **Project settings**.
+- If the 3D view stays empty, your phone or browser may not support 3D graphics. Try Chrome.
+- If alerts don't reach your phone, check that sync is on in both apps and that the PC app is open.
+- If you get no notification, allow notifications for DJI Deal Advisor in your phone settings.
+- If unit photos don't show on your other device, paste the new rules from `firebase-rules.json` into Firebase again.
 - If there is no sound, tap the screen once, then check **Sound** is on and the volume is up.
 - If the PC scan finds no listings, Facebook may have changed its page. Load a saved file instead.
 
 ## Version
 
-App version 2.4.0 · Released 2026-12-16
+App version 2.5.0 · Released 2026-12-16

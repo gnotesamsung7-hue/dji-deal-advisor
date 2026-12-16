@@ -26,6 +26,21 @@ Source of truth for decisions. Update on every change.
 - `getSharedText()` → text shared into the app from Facebook / Carousell (Share → DJI Deal Advisor).
 - The page hides PC-only buttons (`.pc-only`: scan, load from app folder) and **Capture screen** when there is no `getDisplayMedia`.
 
+## v2.5.0 additions
+- **Batteries + hub (Pre-Buy):** battery count 0–6 with a cycle box each; value per battery × `batFactor` (≤50 cycles 100%, ≤100 90%, ≤200 75%, ≤300 55%, more 35%), extra batteries at 70%; hub value by class (`HUB_PHP`). Kit choice only presets these.
+- **Goggles models:** Goggles 3 20k, N3 8.5k, Integra 14k, Goggles 2 12k, FPV Goggles V2 8k (used PH estimates; new PH: Goggles 3 ₱29,990, N3 ₱12,190). `KIT_BASE[...].goggles` → priced as sold, no kit/battery/parts.
+- **Parts-out:** `PART_LIST` per class (mini, neo, avata, air, mavic) + `PART_MODEL` overrides (gimbals). Each motor/arm is its own line. Controller, batteries and hub are added as lines. Bound = core board worth 0; verdict "BUY - PARTS-OUT TARGET (bound: parts only)" if recovery > 1.3 × cost.
+- **Scam check:** `SCAM_FLAGS` (points) + auto from text (`scamFromText`: mailing only, deposit/GCash first, brand new below used value, pressure story) + price under 55% of kit value (+2). ≥4 points → PASS - SCAM RISK.
+- **Price log:** `priceLog` (per-record sync, kept 180 days): scanner imports, photo reads. Market = median of last 30 days, normalized to standard kit; suggested = median × 0.95 when ≥3 listings.
+- **Price editor:** `prices` = { bench, bat, rc, hub, parts: { model: { key } } } (whole-copy sync, `pricesT`). `applyPrices()` puts edits over `DEFAULT_PRICES`.
+- **Parts inventory (tab 6):** `parts` per-record sync. Teardown creates a PARTS-OUT ledger entry (`donor: true`); `recomputeDonor` keeps its value = sold prices + asking prices and marks it SOLD when every part is sold.
+- **Unit record:** `entry.unit` = serial, seller, place, cycles, unbound (+date), checklist, notes, photo count. Photos: IndexedDB `gfpv/photos/<entryId>` + Firebase `/photos/<uid>/<entryId>` (outside the main sync; rules updated). Duplicate serial warning.
+- **Alerts:** `alerts` per-record sync; made from STRONG BUY deals when scanner results load (manual or hourly auto-scan, headless). Dismiss = tomb `alerts~<id>`, so it never re-alerts. Phone: toast + `AndroidBridge.notify` (POST_NOTIFICATIONS, asked via `askNotify`). Only while the app process is alive; otherwise shown on next open. Real push (FCM) not built.
+- **Desktop bridge:** `trigger_playwright_scan(headless)`, `scan_status()`.
+- **Model detection:** the model named first in the text wins; ties → longer name (app and scanner).
+- **Neo 3D:** Three.js r149 (`www/lib/three.min.js`, MIT, loaded on demand). 17 procedural parts sized to the Neo (130×157×48.5 mm), exploded offsets per part, tap/pick → name + price from the Neo parts list. Additive glow on dark themes, normal shading on Daylight. Spin only in FX Full.
+- Sync: tombs key = id (ledger) or `<collection>~<id>`.
+
 ## Kits (v2.4.0)
 - Benchmarks are for each model's base kit. `KIT_BASE[model]` says which controller that includes (none / basic / screen / goggles) and the used value of one battery.
 - `kitValue(model, kit)` = drone alone (benchmark − base controller − 1 battery) + chosen controller (`RC_PHP`, Avata 2 goggles override) + batteries (extra ones at 70%) + PHP 1,000 hub/bag for Fly More kits.
@@ -86,6 +101,7 @@ GitHub Secrets (Repo → Settings → Secrets and variables → Actions → New 
 Losing the keystore means phones must uninstall the app to get updates (and lose their data). Keep the USB backup.
 
 ## Status
+- 2.5.0 (2026-12-16): batteries+hub, goggles, itemized parts-out, scam check, price log + editor, parts inventory, unit records, STRONG BUY alerts, Neo 3D. Tests: features 43/43, kits/dashboard 38/38, sync+camera 30/30, phone 25/25, models pass.
 - 2.4.0 (2026-12-16): 9 kits with per-model kit values, 5 colour themes, Dashboard tab, Mini 4 Pro benchmark 25,000. Tests: kits/dashboard 38/38, sync+camera 30/30, phone 25/25, models all pass.
 - 2.3.0 (2026-12-16): camera listing reader, web version (GitHub Pages), Firebase cloud sync. Two-device sync tested against a fake Firebase (30/30); not yet against real Firebase or on a real phone camera.
 - 2.2.0 (2026-12-16): added Avata 360, Lito X1, Lito 1 (app + PC scanner).
