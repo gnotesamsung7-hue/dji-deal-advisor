@@ -9,8 +9,24 @@
 /* 60/30/10 palette. Dark is default; light is the same accent on a light base. */
 :root[data-theme="light"] {
   --bg: #f4f7fa; --surface: #ffffff; --surface2: #e6ecf2; --line: #c3ced9;
-  --text: #0b1620; --muted: #4a5a68; --accent: #00a6c7; --amber: #b86b00;
-  --green: #1a7f3c; --red: #b42318;
+  --text: #0b1620; --muted: #4a5a68; --accent: #006c82; --amber: #9a5800;
+  --green: #146c33; --red: #b42318;
+}
+/* Extra themes. Each keeps the same jobs: accent = brand, green/amber/red = good/warning/bad only. */
+:root[data-theme="amber"] {
+  --bg: #0d0a05; --surface: #17120a; --surface2: #221a0e; --line: #3d2e16;
+  --text: #ffe9c2; --muted: #c2a375; --accent: #ffb000; --amber: #ff8a3d;
+  --green: #a6eb78; --red: #ff6b6b;
+}
+:root[data-theme="phosphor"] {
+  --bg: #030a05; --surface: #08140b; --surface2: #0e1f12; --line: #1d3d24;
+  --text: #c9ffd9; --muted: #79b38f; --accent: #39ff8a; --amber: #ffd23f;
+  --green: #39ff8a; --red: #ff6b6b;
+}
+:root[data-theme="midnight"] {
+  --bg: #0b0814; --surface: #141022; --surface2: #1d1730; --line: #322a4e;
+  --text: #ece6ff; --muted: #a499c9; --accent: #b98cff; --amber: #ffb74d;
+  --green: #5ee6a0; --red: #ff7088;
 }
 :root[data-theme="dark"] {
   --bg: #080b0f; --surface: #0f151c; --surface2: #17202a; --line: #223040;
@@ -102,6 +118,24 @@ body.hud-on #hud.hover { width: 44px; height: 44px; border-radius: 4px; }
   button, select, input { min-height: 40px; }
 }
 body.android .pc-only, body.no-capture .shot-cap { display: none !important; }
+/* Dashboard charts: thin bars, rounded data end, square at the baseline; text in text colours only. */
+.dash h3 { margin: 0 0 4px; font-size: 15px; } .dash .sub { color: var(--muted); font-size: 12px; margin-bottom: 12px; }
+.hb-row { display: grid; grid-template-columns: minmax(96px, 34%) 1fr auto; gap: 8px; align-items: center; margin: 8px 0; font-size: 13px; }
+.hb-label { overflow-wrap: anywhere; } .hb-val { font-family: Consolas, monospace; white-space: nowrap; }
+.hb-track { position: relative; height: 16px; }
+.hb-bar { height: 16px; border-radius: 0 4px 4px 0; background: var(--accent); min-width: 2px; }
+.hb-bar.neg { background: var(--red); } .hb-bar.warn { background: var(--amber); }
+.hb-ref { position: absolute; top: -6px; bottom: -6px; border-left: 1.5px dashed var(--muted); }
+.hb-refl { position: absolute; top: -20px; font-size: 11px; color: var(--muted); transform: translateX(-50%); white-space: nowrap; }
+.cols { position: relative; height: 170px; display: flex; gap: 2px; margin-top: 22px; }
+.col { position: relative; flex: 1; cursor: default; }
+.col i { position: absolute; left: 50%; transform: translateX(-50%); width: min(24px, 70%); background: var(--accent); }
+.col i.pos { border-radius: 4px 4px 0 0; } .col i.neg { background: var(--red); border-radius: 0 0 4px 4px; }
+.col b { position: absolute; left: 50%; transform: translateX(-50%); font: 11px Consolas, monospace; white-space: nowrap; color: var(--text); }
+.col:hover i, .hb-row:hover .hb-bar { filter: brightness(1.2); }
+.cols .base { position: absolute; left: 0; right: 0; border-top: 1px solid var(--line); }
+.col-x { display: flex; gap: 2px; font-size: 11px; color: var(--muted); margin-top: 4px; } .col-x span { flex: 1; text-align: center; }
+.dash .empty { color: var(--muted); padding: 24px 0; text-align: center; }
 .qrbox { background: #fff; padding: 16px; border-radius: 8px; width: max-content; margin: 12px auto; }
 .qrbox svg { display: block; width: 240px; height: 240px; }
 </style>
@@ -125,13 +159,18 @@ body.android .pc-only, body.no-capture .shot-cap { display: none !important; }
     <button data-tab="t2">2 Pre-Buy</button>
     <button data-tab="t3">3 Pre-Sell</button>
     <button data-tab="t4">4 Ledger</button>
+    <button data-tab="t5">5 Dashboard</button>
   </nav>
   <div class="row" style="gap:8px">
     <button class="ghost" id="btnChecklist">15-Pt Checklist</button>
     <button class="ghost" id="btnBackup">Backup</button>
     <button class="ghost" id="btnShare">Share app</button>
     <button class="ghost" id="btnSync">Sync: Off</button>
-    <button class="ghost" id="btnTheme" title="Toggle light/dark">Theme</button>
+    <select id="themeSel" title="Colour theme" style="padding:6px">
+      <option value="dark">Theme: OSD Dark</option><option value="light">Theme: Daylight</option>
+      <option value="amber">Theme: Amber CRT</option><option value="phosphor">Theme: Phosphor Green</option>
+      <option value="midnight">Theme: Midnight Purple</option>
+    </select>
     <button class="ghost" id="btnSound" title="Mute / unmute">Sound: On</button>
     <select id="fxMode" title="Visual effects" style="padding:6px">
       <option value="full">FX: Full</option><option value="lite">FX: Lite</option><option value="off">FX: Off</option>
@@ -203,7 +242,8 @@ body.android .pc-only, body.no-capture .shot-cap { display: none !important; }
         <h2 style="margin-top:0">Pre-Buy evaluation</h2>
         <div class="grid2">
           <div><label>Model</label><select id="pbModel"></select></div>
-          <div><label>Kit</label><select id="pbKit"><option value="standard">Standard</option><option value="fmc">Fly More Combo</option><option value="drone_only">Drone only</option></select></div>
+          <div style="grid-column:1/-1"><label>Kit (what comes with the drone)</label><select id="pbKit" style="width:100%"></select>
+            <div id="pbKitNote" class="muted" style="font-size:12px;margin-top:4px"></div></div>
           <div><label>Asking price (PHP)</label><input type="number" id="pbAsk" value="0"></div>
           <div><label>Repair / consumables (PHP)</label><input type="number" id="pbRepair" value="0"></div>
           <div><label>DJI binding</label><select id="pbBind"><option value="unbound">Unbound (confirmed)</option><option value="bound">Bound / locked</option><option value="unknown">Unknown</option></select></div>
@@ -261,6 +301,29 @@ body.android .pc-only, body.no-capture .shot-cap { display: none !important; }
       <table style="margin-top:10px"><thead><tr><th>Type</th><th>Item</th><th>Cost</th><th>Target / sold</th><th>Net profit</th><th>Status</th><th></th></tr></thead>
         <tbody id="ledBody"><tr><td colspan="7" class="muted">No entries yet.</td></tr></tbody></table>
     </div>
+  </section>
+
+
+  <!-- TAB 5 -->
+  <section class="tab dash" id="t5">
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0">Dashboard</h2>
+        <div class="row">
+          <select id="dPeriod" title="Period"><option value="all">All time</option><option value="365">Last 12 months</option><option value="90">Last 90 days</option><option value="30">Last 30 days</option></select>
+          <select id="dType" title="Deal type"><option value="">RTF + parts-out</option><option value="RTF FLIP">RTF FLIP only</option><option value="PARTS-OUT">PARTS-OUT only</option></select>
+        </div>
+      </div>
+      <div class="muted" style="font-size:12px;margin-top:6px">Built from your ledger. Sold deals count on the day you marked them SOLD.</div>
+    </div>
+    <div class="kpis" id="dTiles"></div>
+    <div class="grid2">
+      <div class="card"><h3>Realized profit by month</h3><div class="sub">Last 12 months. Every month's numbers are in the table at the bottom.</div><div id="dMonth"></div></div>
+      <div class="card"><h3>Profit by deal type</h3><div class="sub">Which way of making money works better.</div><div id="dTypeChart"></div></div>
+      <div class="card"><h3>Profit by model</h3><div class="sub">Realized profit from sold units.</div><div id="dModel"></div></div>
+      <div class="card"><h3>Unsold stock: days held</h3><div class="sub">Past 30 days, think about a price drop.</div><div id="dAge"></div></div>
+    </div>
+    <div class="card"><h3>Month by month</h3><div id="dTable" style="margin-top:8px"></div></div>
   </section>
 </main>
 
@@ -2627,7 +2690,7 @@ var qrcode = function() {
 "use strict";
 
 /* ---------- Version (the only place to change it; the Android build reads it too) ---------- */
-const VERSION = "2.3.0";
+const VERSION = "2.4.0";
 const APK_URL = "https://github.com/gnotesamsung7-hue/dji-deal-advisor/releases/latest/download/dji-deal-advisor.apk";
 const WEB_URL = "https://gnotesamsung7-hue.github.io/dji-deal-advisor/";
 document.querySelectorAll(".ver").forEach(el => el.textContent = VERSION);
@@ -2642,12 +2705,58 @@ if (!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia)) documen
 // Checked 2026-12-16 against Carousell PH listings and PH launch prices. Keep in step
 // with BENCHMARKS_PHP in desktop/dji_marketplace_watcher.py. Re-check every month.
 const MODELS = {
-  "DJI Mini 4 Pro": 28000, "DJI Mini 3 Pro": 24000, "DJI Mini 3": 17000,
+  "DJI Mini 4 Pro": 25000, "DJI Mini 3 Pro": 24000, "DJI Mini 3": 17000,
   "DJI Neo 2": 9500, "DJI Neo": 7000, "DJI Lito X1": 15000, "DJI Lito 1": 12000,
   "DJI Avata 2": 34000, "DJI Avata 1": 24000, "DJI Avata 360": 29000,
   "DJI Air 3": 45000, "DJI Mavic 3": 60000
 };
-const KIT_ADJ = { standard: 0, fmc: 0.08, drone_only: -0.12 };      // Fly More Combo adds value
+// Kits. A kit's value = the drone's own value + its controller + its batteries + hub/bag.
+// rc "base" means the controller the model normally ships with (see KIT_BASE).
+const KITS = {
+  drone_only:  { short: "Drone only",            label: "Drone only (no battery, no controller)", rc: "none", bat: 0 },
+  drone_1bat:  { short: "Drone + 1 battery",     label: "Drone + 1 battery (no controller)", rc: "none", bat: 1 },
+  drone_rc:    { short: "Drone + controller",    label: "Drone + controller (no battery)", rc: "base", bat: 0 },
+  standard:    { short: "Standard",              label: "Standard: drone + controller + 1 battery", rc: "base", bat: 1 },
+  screen_1bat: { short: "Screen controller kit", label: "Drone + screen controller (DJI RC / RC 2) + 1 battery", rc: "screen", bat: 1 },
+  fmc:         { short: "Fly More Combo",        label: "Fly More Combo: controller + 3 batteries + hub + bag", rc: "base", bat: 3, extras: true },
+  fmc_screen:  { short: "Fly More (screen RC)",  label: "Fly More Combo with screen controller (DJI RC / RC 2)", rc: "screen", bat: 3, extras: true },
+  fpv_1bat:    { short: "FPV combo",             label: "FPV combo: goggles + motion controller + 1 battery", rc: "goggles", bat: 1 },
+  fpv_3bat:    { short: "FPV Fly More",          label: "FPV Fly More: goggles + motion controller + 3 batteries + hub", rc: "goggles", bat: 3, extras: true }
+};
+// Per model: base = controller included in the benchmark price; bat = used value of one flight battery (PHP).
+const KIT_BASE = {
+  "DJI Mini 4 Pro": { base: "basic", bat: 1800 }, "DJI Mini 3 Pro": { base: "basic", bat: 1600 }, "DJI Mini 3": { base: "basic", bat: 1500 },
+  "DJI Neo 2": { base: "none", bat: 900, fpv: true, noScreen: true }, "DJI Neo": { base: "none", bat: 700, fpv: true, noScreen: true },
+  "DJI Lito X1": { base: "basic", bat: 1400 }, "DJI Lito 1": { base: "basic", bat: 1200 },
+  "DJI Avata 2": { base: "goggles", bat: 2800, fpv: true, noScreen: true }, "DJI Avata 1": { base: "goggles", bat: 2000, fpv: true, noScreen: true },
+  "DJI Avata 360": { base: "screen", bat: 2800, fpv: true },
+  "DJI Air 3": { base: "basic", bat: 3500 }, "DJI Mavic 3": { base: "basic", bat: 5000 }
+};
+// Used value of each controller type (PHP). goggles = goggles + motion controller.
+const RC_PHP = { none: 0, basic: 3500, screen: 8000, goggles: 10000 };
+const RC_PHP_MODEL = { "DJI Avata 2": { goggles: 14000 } };   // Goggles 3 + RC Motion 3
+const EXTRAS_PHP = 1000;        // charging hub + bag in a Fly More kit
+const EXTRA_BAT_SHARE = 0.7;    // batteries after the first count less inside a bundle
+function rcValue(model, rc) { return (RC_PHP_MODEL[model] || {})[rc] ?? RC_PHP[rc]; }
+function kitValue(model, kitKey) {
+  const bench = MODELS[model] || 0, info = KIT_BASE[model] || { base: "basic", bat: 0 }, kit = KITS[kitKey] || KITS.standard;
+  let rc = kit.rc === "base" ? info.base : kit.rc;
+  if (kitKey === "drone_rc" && rc === "none") rc = "basic";            // e.g. Neo with an RC-N3 added
+  const drone = bench - rcValue(model, info.base) - info.bat;          // the drone on its own
+  const bats = kit.bat ? info.bat + (kit.bat - 1) * info.bat * EXTRA_BAT_SHARE : 0;
+  const parts = { drone, rc: rcValue(model, rc), bats: Math.round(bats), extras: kit.extras ? EXTRAS_PHP : 0 };
+  return { value: Math.max(0, parts.drone + parts.rc + parts.bats + parts.extras), parts, rc };
+}
+// Guess the kit from listing text (title, share text or photo).
+function detectKit(text) {
+  const t = text || "", screen = /\b(rc ?2|dji rc\b|rc pro|screen (rc|controller))/i.test(t);
+  const many = /fly more|fmc|\b3 ?(x ?)?batt|three batt/i.test(t);
+  if (/goggles|motion (fly|combo|controller|3)|rc motion|fpv combo/i.test(t)) return many ? "fpv_3bat" : "fpv_1bat";
+  if (/fly more|fmc/i.test(t)) return screen ? "fmc_screen" : "fmc";
+  if (/\b(drone|unit|body|aircraft) only\b/i.test(t)) return /\b(1|one|with|w\/) ?batt/i.test(t) ? "drone_1bat" : "drone_only";
+  if (screen) return "screen_1bat";
+  return "";
+}
 const COND_ADJ = { a: 0, b: -0.05, c: -0.18, d: -0.45 };
 const PARTS_VALUE = { "Gimbal/camera unit": 9000, "Motor arm set": 1200, "Core/ESC/GPS board": 2500,
   "Flight battery (per healthy pack)": 2800, "Propeller set": 150, "Prop guards / shell": 400 };
@@ -2732,13 +2841,16 @@ const SFX = {
 document.addEventListener("pointerdown", () => ctx(), { once: true });
 
 /* ---------- Theme & FX ---------- */
+const THEMES = ["dark", "light", "amber", "phosphor", "midnight"];
 function applyTheme(t) {
+  if (!THEMES.includes(t)) t = "dark";
   document.documentElement.dataset.theme = t;
+  $("themeSel").value = t;
   store.set("theme", t);
 }
 const savedTheme = store.get("theme", null);
 applyTheme(savedTheme || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"));
-$("btnTheme").onclick = () => { applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"); SFX.blip(); };
+$("themeSel").onchange = e => { applyTheme(e.target.value); SFX.blip(); };
 
 function applyFx(mode) {
   document.body.classList.toggle("fx-lite", mode === "lite");
@@ -2904,10 +3016,10 @@ $("btnParse").onclick = () => {
   for (const m of text.matchAll(ID_RE)) { const id = m[1] || m[2] || m[3]; if (id && !seen.has(id)) seen.set(id, { id, url: (text.match(new RegExp("https?://\\S*" + id + "\\S*")) || [`https://www.facebook.com/marketplace/item/${id}/`])[0] }); }
   parsed = [...seen.values()].map(p => {
     const model = detectModel(text);
-    const combo = /fly more|fmc/i.test(text) ? "fmc" : "";
+    const kit = detectKit(text);
     const flags = [];
     if (/bound|locked/i.test(text)) flags.push("BOUND?");
-    return { ...p, model, combo, flags, price: null, shot: "" };
+    return { ...p, model, kit, flags, price: null, shot: "" };
   });
   renderParsed();
   parsed.length ? (SFX.ok(), toast(`Found ${parsed.length} item(s)`)) : (SFX.err(), toast("No listing IDs found in that text.", true));
@@ -2915,7 +3027,7 @@ $("btnParse").onclick = () => {
 function renderParsed() {
   const t = $("pasteTable"); t.style.display = parsed.length ? "" : "none";
   t.querySelector("tbody").innerHTML = parsed.map((p, i) => `
-    <tr><td class="mono">${esc(p.id)}</td><td>${esc(p.model) || '<span class="muted">unknown</span>'}${p.combo ? " + FMC" : ""}</td>
+    <tr><td class="mono">${esc(p.id)}</td><td>${esc(p.model) || '<span class="muted">unknown</span>'}${p.kit ? " &middot; " + KITS[p.kit].short : ""}</td>
     <td>${flagTags(p.flags)}</td><td>${p.price ? php(p.price) : "-"}</td>
     <td>${p.shot ? "yes" : "-"}</td>
     <td><button class="ghost" data-pa="${i}">Analyze Now &rarr;</button>
@@ -2923,7 +3035,7 @@ function renderParsed() {
 }
 $("pasteTable").addEventListener("click", e => {
   const a = e.target.dataset.pa, q = e.target.dataset.pq;
-  if (a !== undefined) { const p = parsed[+a]; document.querySelector('#tabs button[data-tab="t2"]').click(); prefillPreBuy({ id: p.id, title: "", model: p.model, price_php: p.price, url: p.url, flags: p.flags }); }
+  if (a !== undefined) { const p = parsed[+a]; document.querySelector('#tabs button[data-tab="t2"]').click(); prefillPreBuy({ id: p.id, title: "", model: p.model, kit: p.kit, price_php: p.price, url: p.url, flags: p.flags }); }
   if (q !== undefined) { const p = parsed[+q]; deals.unshift(normalizeDeal({ id: p.id, title: "Queued from paste", model: p.model, price_php: p.price, url: p.url, flags: p.flags })); store.set("deals", deals); renderQueue(); toast("Queued"); SFX.blip(); }
 });
 
@@ -2974,7 +3086,7 @@ function readListing(text) {
   if (/\b(for parts|parts only|crash(ed)?|water|sira|defect|as is|error)\b/i.test(text)) flags.push("ISSUE/BOUND/PARTS");
   if (/\b(urgent|rush|asap|need cash|must sell)\b/i.test(text)) flags.push("RUSH_SELLER");
   const title = lines.find(l => model && detectModel(l)) || lines.find(l => l.length > 8) || "";
-  return { text, title: title.slice(0, 120), model, price: findPrice(text), combo: /fly more|fmc/i.test(text), flags };
+  return { text, title: title.slice(0, 120), model, price: findPrice(text), kit: detectKit(text), flags };
 }
 let lastRead = null;
 function renderRead() {
@@ -2982,13 +3094,12 @@ function renderRead() {
   if (!r) { $("ocrResult").innerHTML = ""; return; }
   $("ocrResult").innerHTML = `<div class="card" style="margin:0;padding:12px">
     <div class="muted" style="font-size:12px">Read from photo</div>
-    <div><b>${esc(r.model) || '<span class="warn">Model not found</span>'}</b>${r.combo ? " + FMC" : ""} &middot; ${r.price ? php(r.price) : '<span class="warn">price not found</span>'}</div>
+    <div><b>${esc(r.model) || '<span class="warn">Model not found</span>'}</b>${r.kit ? " &middot; " + KITS[r.kit].short : ""} &middot; ${r.price ? php(r.price) : '<span class="warn">price not found</span>'}</div>
     <div class="muted" style="font-size:12px">${esc(r.title)}</div><div>${flagTags(r.flags)}</div>
     <div class="row" style="margin-top:8px"><button id="readAnalyze">Analyze Now &rarr;</button><button class="ghost" id="readQueue">+ Queue</button></div></div>`;
   $("readAnalyze").onclick = () => {
     document.querySelector('#tabs button[data-tab="t2"]').click();
-    if (r.combo) $("pbKit").value = "fmc";
-    prefillPreBuy({ id: "", title: r.title, model: r.model, price_php: r.price, url: "", flags: r.flags });
+    prefillPreBuy({ id: "", title: r.title, model: r.model, kit: r.kit, price_php: r.price, url: "", flags: r.flags });
   };
   $("readQueue").onclick = () => {
     deals.unshift(normalizeDeal({ id: "photo-" + Date.now().toString(36), title: r.title || "From photo", model: r.model, price_php: r.price, flags: r.flags }));
@@ -3039,20 +3150,32 @@ function fillModels() {
   $("pbModel").innerHTML = Object.keys(MODELS).map(m => `<option>${m}</option>`).join("");
 }
 fillModels();
+$("pbKit").innerHTML = Object.entries(KITS).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join("");
+$("pbKit").value = "standard";
 function prefillPreBuy(d) {
   if (d.model && MODELS[d.model]) $("pbModel").value = d.model;
+  if (d.kit && KITS[d.kit]) $("pbKit").value = d.kit;
   $("pbAsk").value = d.price_php || 0;
   $("pbLink").value = d.url || "";
   if (d.flags && d.flags.some(f => /BOUND|ISSUE/i.test(f))) $("pbBind").value = "bound";
   if (shotDataUrl) $("pbShot").innerHTML = `<img src="${shotDataUrl}" alt="Screenshot" style="max-width:260px;border:1px solid var(--line);border-radius:6px">`;
   analyze();
 }
+// Grey out kits that don't exist for this model (goggles kits for non-FPV drones, screen RC for Avata 1/2 and Neo).
+function kitAllowed(model, k) { const i = KIT_BASE[model] || {}; return !(KITS[k].rc === "goggles" && !i.fpv) && !(KITS[k].rc === "screen" && i.noScreen); }
 function analyze() {
-  const model = $("pbModel").value, kit = $("pbKit").value;
+  const model = $("pbModel").value;
+  [...$("pbKit").options].forEach(o => o.disabled = !kitAllowed(model, o.value));
+  if (!kitAllowed(model, $("pbKit").value)) $("pbKit").value = "standard";
+  const kit = $("pbKit").value;
   const ask = +$("pbAsk").value || 0, repair = +$("pbRepair").value || 0;
   const bind = $("pbBind").value, cond = $("pbCond").value, cycles = +$("pbCycles").value || 0;
-  const base = MODELS[model] || 0;
-  const resale = Math.round(base * (1 + KIT_ADJ[kit]) * (1 + COND_ADJ[cond]) * (cycles > 150 ? 0.92 : 1) / 100) * 100;
+  const kv = kitValue(model, kit), base = kv.value;     // market value of this exact kit, good condition
+  const resale = Math.round(base * (1 + COND_ADJ[cond]) * (cycles > 150 ? 0.92 : 1) / 100) * 100;
+  const info = KIT_BASE[model] || {};
+  $("pbKitNote").textContent = `Kit value ${php(base)} = drone ${php(kv.parts.drone)} + controller ${php(kv.parts.rc)}`
+    + ` + batteries ${php(kv.parts.bats)}${kv.parts.extras ? " + hub/bag " + php(kv.parts.extras) : ""}.`
+    + ` This model's ${php(MODELS[model])} benchmark is for: drone + ${{ none: "no controller", basic: "basic controller", screen: "screen controller", goggles: "goggles + motion controller" }[info.base] || "controller"} + 1 battery.`;
   const parts = { "Gimbal/camera unit": cond === "d" ? 1 : 0, "Motor arm set": 0, "Core/ESC/GPS board": 0,
     "Flight battery (per healthy pack)": 0, "Propeller set": 1, "Prop guards / shell": 0 };
   const partsRecovery = Object.entries(PARTS_VALUE).reduce((s, [k, v]) => s + v * (parts[k] || 0), 0);
@@ -3069,8 +3192,8 @@ function analyze() {
   const v = $("pbVerdict"); v.textContent = verdict; v.className = "verdict " + cls;
 
   $("pbOut").innerHTML = `<table>
-    <tr><td>QC resale estimate</td><td>${php(resale)}</td></tr>
-    <tr><td>Discount vs QC market</td><td>${discount}%</td></tr>
+    <tr><td>QC resale estimate (${esc(KITS[kit].short)})</td><td>${php(resale)}</td></tr>
+    <tr><td>Discount vs QC market (same kit)</td><td>${discount}%</td></tr>
     <tr><td>Total cost (ask + repair)</td><td>${php(cost)}</td></tr>
     <tr><td>Estimated net profit (RTF)</td><td class="${net >= 0 ? "good" : "bad"}">${php(net)} (${margin}%)</td></tr>
     <tr><td>Parts-out recovery</td><td>${php(partsRecovery)}</td></tr>
@@ -3145,7 +3268,7 @@ function renderLedger() {
 }
 $("ledBody").addEventListener("click", e => {
   const s = e.target.dataset.st, d = e.target.dataset.del;
-  if (s !== undefined) { ledger[s].status = ledger[s].status === "ACTIVE" ? "SOLD" : "ACTIVE"; ledger[s].t = Date.now(); SFX.tick(); }
+  if (s !== undefined) { ledger[s].status = ledger[s].status === "ACTIVE" ? "SOLD" : "ACTIVE"; ledger[s].soldOn = ledger[s].status === "SOLD" ? todayStr() : null; ledger[s].t = Date.now(); SFX.tick(); }
   if (d !== undefined) { tombs[ledger[+d].id] = Date.now(); store.set("tombs", tombs); ledger.splice(+d, 1); SFX.whoosh(); }
   store.set("ledger", ledger); renderLedger();
 });
@@ -3157,14 +3280,88 @@ function renderKpis() {
   $("kReal").textContent = php(realized);
   $("kMargin").textContent = (margins.length ? (margins.reduce((a, b) => a + b, 0) / margins.length * 100).toFixed(1) : "0.0") + "%";
   $("kStock").textContent = php(active.reduce((s, e) => s + +e.target, 0));
+  renderDash();
 }
+
+/* ---------- Dashboard (tab 5) ---------- */
+function todayStr() { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
+function soldDate(e) { return e.soldOn || e.added || ""; }
+function daysBetween(a, b) { return Math.max(0, Math.round((new Date(b) - new Date(a)) / 86400000)); }
+function hbars(items, opts = {}) {
+  if (!items.length) return `<div class="empty">${opts.empty || "Nothing to show yet."}</div>`;
+  const max = Math.max(opts.min || 0, ...items.map(i => Math.abs(i.value))) || 1;
+  const ref = opts.ref ? `<div class="hb-ref" style="left:${opts.ref / max * 100}%"></div>` : "";
+  return items.map((it, n) => `<div class="hb-row" title="${esc(it.title || it.label)}">
+    <div class="hb-label">${esc(it.label)}</div>
+    <div class="hb-track">${n === 0 && opts.refLabel ? `<span class="hb-refl" style="left:${opts.ref / max * 100}%">${esc(opts.refLabel)}</span>` : ""}${ref}
+      <div class="hb-bar ${it.value < 0 ? "neg" : it.warn ? "warn" : ""}" style="width:${Math.abs(it.value) / max * 100}%"></div></div>
+    <div class="hb-val">${opts.fmt ? opts.fmt(it.value) : it.value}</div></div>`).join("");
+}
+function columns(items) {
+  if (!items.some(i => i.value)) return `<div class="empty">No sold deals in this period yet. Mark a ledger entry SOLD to see it here.</div>`;
+  const H = 170, maxPos = Math.max(0, ...items.map(i => i.value)), maxNeg = Math.max(0, ...items.map(i => -i.value));
+  const base = maxNeg ? H * maxPos / (maxPos + maxNeg) : H, scale = (maxPos + maxNeg) ? H / (maxPos + maxNeg) : 0;
+  const best = items.reduce((a, b) => b.value > a.value ? b : a), last = items[items.length - 1];
+  const cols = items.map(i => {
+    const h = Math.abs(i.value) * scale, label = (i === best || i === last) && i.value ? `<b style="${i.value >= 0 ? `bottom:${H - base + h + 4}px` : `top:${base + h + 4}px`}">${shortPhp(i.value)}</b>` : "";
+    const bar = !i.value ? "" : i.value > 0 ? `<i class="pos" style="bottom:${H - base}px;height:${h}px"></i>` : `<i class="neg" style="top:${base}px;height:${h}px"></i>`;
+    return `<div class="col" title="${esc(i.title)}">${bar}${label}</div>`;
+  }).join("");
+  return `<div class="cols">${cols}<div class="base" style="top:${base}px"></div></div>
+    <div class="col-x">${items.map(i => `<span>${esc(i.short)}</span>`).join("")}</div>`;
+}
+function shortPhp(n) { const a = Math.abs(n), s = n < 0 ? "-" : ""; return s + (a >= 1e6 ? (a / 1e6).toFixed(1) + "M" : a >= 1e3 ? (a / 1e3).toFixed(a >= 1e4 ? 0 : 1) + "K" : String(Math.round(a))); }
+function renderDash() {
+  const period = $("dPeriod").value, type = $("dType").value;
+  const from = period === "all" ? "" : new Date(Date.now() - (+period) * 86400000).toISOString().slice(0, 10);
+  const rows = ledger.filter(e => !type || e.type === type);
+  const sold = rows.filter(e => e.status === "SOLD" && soldDate(e) >= from);
+  const active = rows.filter(e => e.status === "ACTIVE");
+  const profit = sold.reduce((s, e) => s + ledgerNet(e), 0);
+  const held = sold.filter(e => e.added && e.soldOn).map(e => daysBetween(e.added, e.soldOn));
+  const tile = (label, value) => `<div class="kpi"><span class="muted">${label}</span><b>${value}</b></div>`;
+  $("dTiles").innerHTML = tile("Realized profit", php(profit)) + tile("Units sold", sold.length)
+    + tile("Avg profit per unit", sold.length ? php(profit / sold.length) : "-")
+    + tile("Avg days to sell", held.length ? Math.round(held.reduce((a, b) => a + b, 0) / held.length) + " days" : "-");
+
+  // last 12 months, oldest first
+  const months = [], now = new Date();
+  for (let k = 11; k >= 0; k--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - k, 1);
+    months.push({ key: d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"), short: d.toLocaleString("en", { month: "short" }), value: 0, units: 0 });
+  }
+  sold.forEach(e => { const m = months.find(x => x.key === soldDate(e).slice(0, 7)); if (m) { m.value += ledgerNet(e); m.units++; } });
+  months.forEach(m => m.title = `${m.short} ${m.key.slice(0, 4)}: ${php(m.value)} from ${m.units} sold`);
+  $("dMonth").innerHTML = columns(months);
+
+  const byType = ["RTF FLIP", "PARTS-OUT"].filter(t => !type || t === type).map(t => {
+    const s = sold.filter(e => e.type === t), p = s.reduce((a, e) => a + ledgerNet(e), 0), cost = s.reduce((a, e) => a + +e.cost, 0);
+    return { label: `${t} (${s.length} sold)`, value: p, title: `${t}: ${php(p)} profit on ${php(cost)} spent${cost ? ", " + (p / cost * 100).toFixed(1) + "% return" : ""}` };
+  }).filter(i => sold.length);
+  $("dTypeChart").innerHTML = hbars(byType, { fmt: php, empty: "No sold deals in this period yet." });
+
+  const byModel = {};
+  sold.forEach(e => { const m = (detectModel(e.item) || "Other").replace("DJI ", ""); (byModel[m] = byModel[m] || { value: 0, n: 0 }); byModel[m].value += ledgerNet(e); byModel[m].n++; });
+  let models = Object.entries(byModel).map(([k, v]) => ({ label: `${k} (${v.n})`, value: v.value, title: `${k}: ${php(v.value)} from ${v.n} sold` })).sort((a, b) => b.value - a.value);
+  if (models.length > 8) { const rest = models.slice(7); models = models.slice(0, 7).concat([{ label: `Other (${rest.length} models)`, value: rest.reduce((a, b) => a + b.value, 0), title: "All other models" }]); }
+  $("dModel").innerHTML = hbars(models, { fmt: php, empty: "No sold deals in this period yet." });
+
+  const ages = active.map(e => { const d = daysBetween(e.added || todayStr(), todayStr()); return { label: (d > 30 ? "! " : "") + e.item, value: d, warn: d > 30, title: `${e.item}: ${d} days, ${php(e.cost)} tied up` }; })
+    .sort((a, b) => b.value - a.value).slice(0, 10);
+  $("dAge").innerHTML = hbars(ages, { fmt: v => v + " d", ref: 30, refLabel: "30 days", min: 35, empty: "No unsold stock. Nice." });
+
+  $("dTable").innerHTML = `<table><thead><tr><th>Month</th><th>Units sold</th><th>Realized profit</th></tr></thead><tbody>${
+    months.slice().reverse().filter(m => m.units).map(m => `<tr><td>${m.short} ${m.key.slice(0, 4)}</td><td>${m.units}</td><td class="${m.value >= 0 ? "" : "bad"}">${php(m.value)}</td></tr>`).join("")
+    || '<tr><td colspan="3" class="muted">No sold deals in the last 12 months.</td></tr>'}</tbody></table>`;
+}
+["dPeriod", "dType"].forEach(id => $(id).addEventListener("change", renderDash));
 $("ledAdd").onclick = () => $("addModal").classList.add("on");
 $("leCancel").onclick = () => $("addModal").classList.remove("on");
 $("leSave").onclick = () => {
   const cost = +$("leCost").value || 0, target = +$("leTarget").value || 0;
   const net = $("leNet").value === "" ? null : +$("leNet").value;
   ledger.unshift({ id: Date.now().toString(36), type: $("leType").value, item: $("leItem").value.trim() || "Untitled",
-    cost, target, net, status: $("leStatus").value, added: new Date().toISOString().slice(0, 10), t: Date.now() });
+    cost, target, net, status: $("leStatus").value, added: todayStr(), soldOn: $("leStatus").value === "SOLD" ? todayStr() : null, t: Date.now() });
   store.set("ledger", ledger); $("addModal").classList.remove("on"); renderLedger(); SFX.ok(); toast("Entry saved");
 };
 $("ledCsv").onclick = () => exportFile("gabrielfpv_dji_ledger.csv", ledgerCsv(), "text/csv");

@@ -26,6 +26,22 @@ Source of truth for decisions. Update on every change.
 - `getSharedText()` → text shared into the app from Facebook / Carousell (Share → DJI Deal Advisor).
 - The page hides PC-only buttons (`.pc-only`: scan, load from app folder) and **Capture screen** when there is no `getDisplayMedia`.
 
+## Kits (v2.4.0)
+- Benchmarks are for each model's base kit. `KIT_BASE[model]` says which controller that includes (none / basic / screen / goggles) and the used value of one battery.
+- `kitValue(model, kit)` = drone alone (benchmark − base controller − 1 battery) + chosen controller (`RC_PHP`, Avata 2 goggles override) + batteries (extra ones at 70%) + PHP 1,000 hub/bag for Fly More kits.
+- Pre-Buy discount and resale use the kit value, so a cheap "drone only" no longer looks like a STRONG BUY.
+- Goggles kits only for FPV-capable models (Neo, Neo 2, Avata 1/2/360); screen-RC kits off for Avata 1/2 and Neo.
+- `detectKit(text)` guesses the kit from share text and photos. Checked against Carousell: Mini 4 Pro drone + 1 battery = 21,500 (listing 21,000); Fly More with RC 2 = 33,020 (listings 30–33k).
+- Accessory values (`RC_PHP`, battery values) are rough. Tune them like the benchmarks.
+
+## Themes (v2.4.0)
+- `data-theme` = dark (OSD Dark), light (Daylight), amber, phosphor, midnight. Same variable names in each. All text colours ≥ 4.5:1 on bg, surface and surface2 (checked by script).
+- Android status bar still follows only the phone's light/dark setting.
+
+## Dashboard (v2.4.0, tab 5)
+- Plain HTML bars (no chart library, works offline). Uses the (synced) ledger. Sold date = `soldOn`, set when an entry is toggled to SOLD (cleared if toggled back); older entries fall back to `added`.
+- Tiles: realized profit, units sold, avg profit/unit, avg days to sell. Charts: profit by month (12 months, losses below the baseline), by deal type, by model (top 7 + Other), unsold stock age with a 30-day line. Month table as the text view.
+
 ## Camera listing reader
 - **Camera** opens a live view (getUserMedia, back camera). **Snap & read** grabs a grey, high-contrast frame and runs the same Tesseract OCR as screenshots (CDN, needs internet).
 - `readListing(text)`: model via `detectModel` (same rule as quick-paste), price via `findPrice` (₱ / PHP / P / # then 1,000–500,000; falls back to the first amount with thousands commas), FMC, flags (BOUND?, ISSUE/BOUND/PARTS, RUSH_SELLER).
@@ -42,7 +58,7 @@ Source of truth for decisions. Update on every change.
 ## Benchmarks (used resale, standard kit, PHP) – checked 2026-12-16
 | Model | Benchmark | Basis |
 |---|---|---|
-| Mini 4 Pro | 28,000 | Carousell PH: FMC 30–33k, aircraft + 1 batt 21k |
+| Mini 4 Pro | 25,000 | Carousell PH: FMC 30–33k, aircraft + 1 batt 21k (+ basic RC ~3.5k). Was 28,000 until v2.4.0 |
 | Mini 3 Pro | 24,000 | Carousell PH: FMC 25k, with DJI RC 28k asking |
 | Mini 3 | 17,000 | Carousell PH: with RC-N1 ~15k fixed; FMC + DJI RC 25.5k |
 | Neo 2 | 9,500 | New PH 12,390; brand-new drone-only 10,800 on Carousell |
@@ -70,6 +86,7 @@ GitHub Secrets (Repo → Settings → Secrets and variables → Actions → New 
 Losing the keystore means phones must uninstall the app to get updates (and lose their data). Keep the USB backup.
 
 ## Status
+- 2.4.0 (2026-12-16): 9 kits with per-model kit values, 5 colour themes, Dashboard tab, Mini 4 Pro benchmark 25,000. Tests: kits/dashboard 38/38, sync+camera 30/30, phone 25/25, models all pass.
 - 2.3.0 (2026-12-16): camera listing reader, web version (GitHub Pages), Firebase cloud sync. Two-device sync tested against a fake Firebase (30/30); not yet against real Firebase or on a real phone camera.
 - 2.2.0 (2026-12-16): added Avata 360, Lito X1, Lito 1 (app + PC scanner).
 - 2.1.0 (2026-12-16): first Android build. Tested in headless Chrome at phone size with a fake bridge (25/25). Java compile-checked against stand-in classes only. Not yet built on Actions or tried on a real phone.

@@ -1,6 +1,6 @@
 # GabrielFPV DJI Deal Advisor – User Guide
 
-Version 2.3.0 · Updated 2026-12-16
+Version 2.4.0 · Updated 2026-12-16
 
 ## What it is
 
@@ -96,7 +96,7 @@ No scan yet? Tap **Load QC sample deals** to try the app.
 ### Check a drone before you buy
 
 1. Go to **2 Pre-Buy**.
-2. Pick the **Model** and **Kit**.
+2. Pick the **Model** and the **Kit** (what comes with the drone). See **Pick the right kit** below.
 3. Type the **Asking price**, the **Repair / consumables** cost, and the **Battery cycle count**.
 4. Pick the **DJI binding** and **Condition**.
 5. Tap **Analyze**. A verdict appears.
@@ -104,6 +104,26 @@ No scan yet? Tap **Load QC sample deals** to try the app.
 7. Tap **Open FB** to go back to the listing.
 
 If the verdict says **PASS - BOUND / LOCKED**, do not pay. Ask the seller to unbind the drone first.
+
+### Pick the right kit
+
+Pick the kit that matches what the seller is giving you. The price check compares the asking price with that same kit.
+
+- **Drone only**: no battery, no controller.
+- **Drone + 1 battery**: no controller.
+- **Drone + controller**: no battery.
+- **Standard**: drone, its usual controller and 1 battery.
+- **Drone + screen controller**: comes with a DJI RC or RC 2 (the controller with its own screen).
+- **Fly More Combo**: controller, 3 batteries, charging hub and bag.
+- **Fly More Combo with screen controller**: the same, with a DJI RC or RC 2.
+- **FPV combo**: goggles and motion controller, 1 battery. For Neo, Neo 2 and Avata.
+- **FPV Fly More**: goggles, motion controller, 3 batteries and hub.
+
+Under the list you see how the kit value is made. Example: "Kit value PHP 21,500 = drone PHP 19,700 + controller PHP 0 + batteries PHP 1,800."
+
+Kits that don't exist for a model are greyed out. For example, goggles kits are greyed out for the Mini 4 Pro.
+
+When you share or photograph a listing, the app guesses the kit from words like "Fly More", "RC 2", "drone only" or "goggles". Check it before you trust the verdict.
 
 ### Prepare a sale
 
@@ -122,6 +142,18 @@ If the verdict says **PASS - BOUND / LOCKED**, do not pay. Ask the seller to unb
 4. Tap **Export CSV** to save the ledger as a spreadsheet file.
 
 The four boxes at the top show your money in stock, your profit so far, your average margin, and your stock value.
+
+### See how your business is doing
+
+1. Go to **5 Dashboard**.
+2. The top boxes show your realized profit, units sold, average profit per unit and average days to sell.
+3. **Realized profit by month** shows profit for each of the last 12 months. A red bar is a month with a loss.
+4. **Profit by deal type** compares RTF FLIP with PARTS-OUT.
+5. **Profit by model** shows which drones earn you the most.
+6. **Unsold stock: days held** shows how long each unsold item has been waiting. Items past the 30-day line have a **!** in front. Think about lowering their price.
+7. Use the two lists at the top to pick a period (for example **Last 90 days**) or one deal type.
+
+A sale counts on the day you tap **ACTIVE** to change it to **SOLD** in **4 Ledger**. Sales marked before version 2.4.0 count on the day you added them.
 
 ### Check the meetup
 
@@ -161,7 +193,7 @@ To print a QR card, open `www/qr-card.html` on your PC and click **Print card**.
 
 ### Change how it looks and sounds
 
-- Tap **Theme** to switch between dark and light.
+- Pick a theme from the **Theme** list: **OSD Dark**, **Daylight**, **Amber CRT**, **Phosphor Green** or **Midnight Purple**.
 - Tap **Sound: On** to mute the beeps. Use the slider for volume.
 - Pick **FX: Lite** or **FX: Off** for a plainer, faster screen.
 
@@ -210,4 +242,4 @@ Do this once. It takes about 10 minutes on your PC.
 
 ## Version
 
-App version 2.3.0 · Released 2026-12-16
+App version 2.4.0 · Released 2026-12-16

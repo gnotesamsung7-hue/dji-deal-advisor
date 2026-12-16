@@ -36,7 +36,7 @@ SEARCH_TERMS = [
 # Checked 2026-12-16 against Carousell PH listings and PH launch prices.
 # Keep in step with MODELS in www/index.html. Re-check every month.
 BENCHMARKS_PHP = {
-    "DJI Mini 4 Pro": 28000,
+    "DJI Mini 4 Pro": 25000,
     "DJI Mini 3 Pro": 24000,
     "DJI Mini 3": 17000,
     "DJI Neo 2": 9500,
