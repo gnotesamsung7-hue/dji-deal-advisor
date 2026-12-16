@@ -1,14 +1,17 @@
 package com.gabrielfpv.dealadvisor;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
 import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -33,9 +36,11 @@ public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final String START_URL = "https://" + HOST + "/assets/index.html";
     private static final int FILE_REQUEST = 1001;
+    private static final int CAMERA_REQUEST = 1002;
 
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
+    private PermissionRequest pendingCamera;
     private volatile String pendingShare = "";
 
     @Override
@@ -49,6 +54,7 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);          // localStorage keeps the ledger and deals
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(true);
+        s.setMediaPlaybackRequiresUserGesture(false);  // live camera preview
 
         // Serve the bundled web app from a proper https address.
         final WebViewAssetLoader loader = new WebViewAssetLoader.Builder()
@@ -88,6 +94,24 @@ public class MainActivity extends Activity {
                 }
                 return true;
             }
+
+            /** The page asks for the camera (Camera button). Only our own page gets it. */
+            @Override
+            public void onPermissionRequest(PermissionRequest request) {
+                boolean camera = Arrays.asList(request.getResources())
+                        .contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE);
+                if (!camera || !HOST.equals(request.getOrigin().getHost())) {
+                    request.deny();
+                    return;
+                }
+                if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                    request.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+                } else {
+                    if (pendingCamera != null) pendingCamera.deny();
+                    pendingCamera = request;
+                    requestPermissions(new String[]{Manifest.permission.CAMERA}, CAMERA_REQUEST);
+                }
+            }
         });
 
         web.addJavascriptInterface(new Bridge(), "AndroidBridge");
@@ -103,6 +127,20 @@ public class MainActivity extends Activity {
             return;
         }
         super.onActivityResult(requestCode, resultCode, data);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+        if (requestCode == CAMERA_REQUEST && pendingCamera != null) {
+            if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) {
+                pendingCamera.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+            } else {
+                pendingCamera.deny();
+            }
+            pendingCamera = null;
+            return;
+        }
+        super.onRequestPermissionsResult(requestCode, permissions, results);
     }
 
     @Override

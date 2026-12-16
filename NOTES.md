@@ -6,6 +6,7 @@ Source of truth for decisions. Update on every change.
 - GabrielFPV DJI Deal Advisor: deal queue, pre-buy, pre-sell, ledger, 15-point checklist.
 - `www/index.html` is the whole app (single file, works offline). Used by both the Android APK and the PC wrapper.
 - `www/qr-card.html` is the printable QR card (A6).
+- Web version: GitHub Pages from `www/` via `.github/workflows/pages.yml` → https://gnotesamsung7-hue.github.io/dji-deal-advisor/ (needs Settings → Pages → Source: GitHub Actions, once).
 - `android/` is a minimal Java WebView wrapper. No AndroidX app-compat, only `androidx.webkit` (asset loader).
 - `desktop/` holds the PC-only parts: Playwright Marketplace scanner and the pywebview wrapper.
 
@@ -24,6 +25,19 @@ Source of truth for decisions. Update on every change.
 - `openUrl(url)` → opens http/https links in the Facebook app or browser.
 - `getSharedText()` → text shared into the app from Facebook / Carousell (Share → DJI Deal Advisor).
 - The page hides PC-only buttons (`.pc-only`: scan, load from app folder) and **Capture screen** when there is no `getDisplayMedia`.
+
+## Camera listing reader
+- **Camera** opens a live view (getUserMedia, back camera). **Snap & read** grabs a grey, high-contrast frame and runs the same Tesseract OCR as screenshots (CDN, needs internet).
+- `readListing(text)`: model via `detectModel` (same rule as quick-paste), price via `findPrice` (₱ / PHP / P / # then 1,000–500,000; falls back to the first amount with thousands commas), FMC, flags (BOUND?, ISSUE/BOUND/PARTS, RUSH_SELLER).
+- Android: CAMERA permission; `onPermissionRequest` grants the camera only to our own page (appassets host), after the runtime permission.
+
+## Cloud sync (Firebase Realtime Database, REST, no SDK)
+- User's own Firebase project. Email/Password auth via identitytoolkit REST; tokens refreshed via securetoken. Password never stored; refresh token + uid kept in localStorage (`gfpv_sync`).
+- Firebase Web API key and DB URL are typed into the app per device, not stored in this repo. Kept in `Documents\Secrets\dji-deal-advisor\secrets.txt`.
+- Data at `/users/<uid>/`: `deals {t,json}` and `checks {t,json}` (newest whole copy wins; local times in `gfpv_dealsT` / `gfpv_checksT`), `ledger/<id>` (per entry, newest `t` wins), `tombs/<id>` (delete time; a delete wins over older edits).
+- Uploads are multi-path PATCHes. Entries are compared in Firebase's form (sorted keys, no nulls) so syncing settles and doesn't loop.
+- Live: EventSource on the user node; any put/patch triggers a sync. Also syncs on app start, 1.5 s after local changes, and when the app comes back to the foreground.
+- Rules in `firebase-rules.json`: each user can read/write only `/users/<own uid>`. Turn off sign-ups after the first account.
 
 ## Benchmarks (used resale, standard kit, PHP) – checked 2026-12-16
 | Model | Benchmark | Basis |
@@ -56,10 +70,10 @@ GitHub Secrets (Repo → Settings → Secrets and variables → Actions → New 
 Losing the keystore means phones must uninstall the app to get updates (and lose their data). Keep the USB backup.
 
 ## Status
+- 2.3.0 (2026-12-16): camera listing reader, web version (GitHub Pages), Firebase cloud sync. Two-device sync tested against a fake Firebase (30/30); not yet against real Firebase or on a real phone camera.
 - 2.2.0 (2026-12-16): added Avata 360, Lito X1, Lito 1 (app + PC scanner).
 - 2.1.0 (2026-12-16): first Android build. Tested in headless Chrome at phone size with a fake bridge (25/25). Java compile-checked against stand-in classes only. Not yet built on Actions or tried on a real phone.
 
 ## Open ideas (not built)
-- Restore from backup file (needed to move a ledger between phone and PC).
 - Edit benchmarks inside the app.
 - Merge the scoring rules of the PC scanner and the Pre-Buy tab.

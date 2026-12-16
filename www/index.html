@@ -130,6 +130,7 @@ body.android .pc-only, body.no-capture .shot-cap { display: none !important; }
     <button class="ghost" id="btnChecklist">15-Pt Checklist</button>
     <button class="ghost" id="btnBackup">Backup</button>
     <button class="ghost" id="btnShare">Share app</button>
+    <button class="ghost" id="btnSync">Sync: Off</button>
     <button class="ghost" id="btnTheme" title="Toggle light/dark">Theme</button>
     <button class="ghost" id="btnSound" title="Mute / unmute">Sound: On</button>
     <select id="fxMode" title="Visual effects" style="padding:6px">
@@ -166,12 +167,14 @@ body.android .pc-only, body.no-capture .shot-cap { display: none !important; }
       <textarea id="pasteBox" placeholder="https://www.facebook.com/marketplace/item/1234567890/&#10;https://www.carousell.ph/p/..."></textarea>
       <div class="row" style="margin-top:8px">
         <button id="btnParse">Extract items</button>
+        <button class="ghost" id="btnCam">Camera</button>
         <button class="ghost shot-cap" id="btnShot">Capture screen</button>
         <label class="ghost" style="padding:8px 10px;border:1px solid var(--line);border-radius:6px;cursor:pointer;color:var(--text)">Upload screenshot
           <input type="file" id="shotIn" accept="image/*" style="display:none"></label>
         <span class="muted" style="font-size:12px">Ctrl+V or Win+Shift+S then Ctrl+V also works here.</span>
       </div>
       <div id="ocrStatus" class="muted" style="margin-top:8px;font-size:12px"></div>
+      <div id="ocrResult" style="margin-top:8px"></div>
       <div id="shotPreviewWrap" style="margin-top:8px"></div>
       <table id="pasteTable" style="margin-top:10px;display:none">
         <thead><tr><th>Item ID</th><th>Detected model</th><th>Flags</th><th>Price (from OCR)</th><th>Screenshot</th><th></th></tr></thead>
@@ -290,6 +293,31 @@ body.android .pc-only, body.no-capture .shot-cap { display: none !important; }
   <div class="mono" style="font-size:12px;word-break:break-all" id="shareUrl"></div>
   <div class="muted" style="margin-top:6px">Version <span class="ver"></span></div>
   <div class="row" style="justify-content:center;margin-top:10px"><button class="ghost" id="shareCopy">Copy link</button></div>
+  <div class="muted" style="margin-top:12px;font-size:12px">Web version (any browser):<br><a id="webLink" class="mono" style="color:var(--accent);word-break:break-all" target="_blank" rel="noopener"></a></div>
+</div></div>
+
+<div class="modal" id="camModal"><div class="box" style="text-align:center">
+  <div class="row" style="justify-content:space-between"><h2 style="margin:0">Read a listing</h2><button class="ghost" id="camClose">Close</button></div>
+  <p class="muted">Point the camera at the listing. Fill the frame with the title and price, and hold still.</p>
+  <video id="camVideo" playsinline muted style="width:100%;max-height:60vh;background:#000;border-radius:8px"></video>
+  <div class="row" style="justify-content:center;margin-top:10px"><button id="camSnap">Snap &amp; read</button></div>
+</div></div>
+
+<div class="modal" id="syncModal"><div class="box">
+  <div class="row" style="justify-content:space-between"><h2 style="margin:0">Cloud sync</h2><button class="ghost" id="syncClose">Close</button></div>
+  <p class="muted">Keeps your deals, ledger and checklist the same on your phone and the web version. Uses your own Firebase project.</p>
+  <div id="syncSignedOut">
+    <label>Database URL</label><input id="syDb" style="width:100%" autocomplete="off" placeholder="https://your-project-default-rtdb.asia-southeast1.firebasedatabase.app">
+    <label>Web API key</label><input id="syKey" style="width:100%" autocomplete="off">
+    <label>Email</label><input id="syEmail" type="email" style="width:100%" autocomplete="username">
+    <label>Password</label><input id="syPass" type="password" style="width:100%" autocomplete="current-password">
+    <div class="row" style="margin-top:10px"><button id="sySignIn">Sign in</button><button class="ghost" id="syCreate">Create account</button></div>
+  </div>
+  <div id="syncSignedIn" style="display:none">
+    <p>Signed in as <b id="syWho"></b></p>
+    <div class="row"><button id="sySyncNow">Sync now</button><button class="ghost danger" id="sySignOut">Sign out</button></div>
+  </div>
+  <div id="syncMsg" class="muted" style="margin-top:10px;font-size:12px"></div>
 </div></div>
 
 <div class="toasts" id="toasts"></div>
@@ -2599,8 +2627,9 @@ var qrcode = function() {
 "use strict";
 
 /* ---------- Version (the only place to change it; the Android build reads it too) ---------- */
-const VERSION = "2.2.0";
+const VERSION = "2.3.0";
 const APK_URL = "https://github.com/gnotesamsung7-hue/dji-deal-advisor/releases/latest/download/dji-deal-advisor.apk";
+const WEB_URL = "https://gnotesamsung7-hue.github.io/dji-deal-advisor/";
 document.querySelectorAll(".ver").forEach(el => el.textContent = VERSION);
 const IS_ANDROID = !!window.AndroidBridge;
 if (IS_ANDROID) document.body.classList.add("android");
@@ -2641,16 +2670,23 @@ const CHECKLIST = [
 ];
 
 /* ---------- State & storage ---------- */
+// Keys that cloud sync shares. deals and checks sync as a whole (newest wins, time kept in dealsT / checksT);
+// the ledger merges entry by entry, and tombs remembers deleted ledger entries.
+const SYNC_KEYS = { deals: "dealsT", checks: "checksT", ledger: "", tombs: "" };
+let applyingRemote = false;
 const store = {
   get(k, d) { try { const v = localStorage.getItem("gfpv_" + k); return v ? JSON.parse(v) : d; } catch { return d; } },
   set(k, v) {
-    try { localStorage.setItem("gfpv_" + k, JSON.stringify(v)); return true; }
+    try { localStorage.setItem("gfpv_" + k, JSON.stringify(v)); }
     catch (e) { toast("Storage is full. Export a backup and clear old entries.", true); return false; }
+    if (k in SYNC_KEYS && !applyingRemote) onLocalChange(k);
+    return true;
   }
 };
 let deals = store.get("deals", []);
 let ledger = store.get("ledger", []);
 let checks = store.get("checks", {});
+let tombs = store.get("tombs", {});
 let parsed = [];
 let shotDataUrl = "";
 
@@ -2867,7 +2903,7 @@ $("btnParse").onclick = () => {
   const seen = new Map();
   for (const m of text.matchAll(ID_RE)) { const id = m[1] || m[2] || m[3]; if (id && !seen.has(id)) seen.set(id, { id, url: (text.match(new RegExp("https?://\\S*" + id + "\\S*")) || [`https://www.facebook.com/marketplace/item/${id}/`])[0] }); }
   parsed = [...seen.values()].map(p => {
-    const model = Object.keys(MODELS).find(k => new RegExp(k.replace("DJI ", "") + "\\b", "i").test(text)) || "";
+    const model = detectModel(text);
     const combo = /fly more|fmc/i.test(text) ? "fmc" : "";
     const flags = [];
     if (/bound|locked/i.test(text)) flags.push("BOUND?");
@@ -2906,14 +2942,84 @@ async function runOcr(src) {
   }
   try {
     const { data } = await Tesseract.recognize(src, "eng");
-    const price = (data.text.match(/₱\s?([\d,]{3,})/) || [])[1];
-    const title = data.text.split("\n").map(s => s.trim()).find(s => s.length > 8) || "";
-    if (price && parsed.length) { parsed[parsed.length - 1].price = +price.replace(/,/g, ""); renderParsed(); }
-    $("ocrStatus").textContent = `OCR done. Price: ${price ? "PHP " + price : "not found"} | Title: ${title.slice(0, 80)}`;
+    lastRead = readListing(data.text);
+    const price = lastRead.price;
+    if (price && parsed.length) { parsed[parsed.length - 1].price = price; renderParsed(); }
+    $("ocrStatus").textContent = `Read done. Price: ${price ? php(price) : "not found"} | Model: ${lastRead.model || "not found"}`;
+    renderRead();
     SFX.ok();
   } catch (e) { $("ocrStatus").textContent = "OCR failed. Enter the price by hand."; SFX.err(); }
 }
-$("shotIn").onchange = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => setShot(r.result); r.readAsDataURL(f); };
+
+/* Read a Marketplace listing from photo / screenshot text */
+function detectModel(text) {
+  return Object.keys(MODELS).find(k => new RegExp(k.replace("DJI ", "") + "\\b", "i").test(text)) || "";
+}
+function findPrice(text) {
+  // OCR often reads ₱ as P or #. Take the first sensible peso amount.
+  const ok = n => n >= 1000 && n <= 500000;
+  for (const m of text.matchAll(/(?:₱|PHP|Php|P|#)\s?(\d{1,3}(?:[,.]\d{3})+|\d{4,6})(?!\d)/g)) {
+    const n = +m[1].replace(/[,.]/g, ""); if (ok(n)) return n;
+  }
+  for (const m of text.matchAll(/\b(\d{1,3}(?:,\d{3})+)\b/g)) {
+    const n = +m[1].replace(/,/g, ""); if (ok(n)) return n;
+  }
+  return null;
+}
+function readListing(text) {
+  const lines = text.split("\n").map(s => s.trim()).filter(Boolean);
+  const model = detectModel(text);
+  const flags = [];
+  if (/\b(bound|locked|naka.?bind)\b/i.test(text)) flags.push("BOUND?");
+  if (/\b(for parts|parts only|crash(ed)?|water|sira|defect|as is|error)\b/i.test(text)) flags.push("ISSUE/BOUND/PARTS");
+  if (/\b(urgent|rush|asap|need cash|must sell)\b/i.test(text)) flags.push("RUSH_SELLER");
+  const title = lines.find(l => model && detectModel(l)) || lines.find(l => l.length > 8) || "";
+  return { text, title: title.slice(0, 120), model, price: findPrice(text), combo: /fly more|fmc/i.test(text), flags };
+}
+let lastRead = null;
+function renderRead() {
+  const r = lastRead;
+  if (!r) { $("ocrResult").innerHTML = ""; return; }
+  $("ocrResult").innerHTML = `<div class="card" style="margin:0;padding:12px">
+    <div class="muted" style="font-size:12px">Read from photo</div>
+    <div><b>${esc(r.model) || '<span class="warn">Model not found</span>'}</b>${r.combo ? " + FMC" : ""} &middot; ${r.price ? php(r.price) : '<span class="warn">price not found</span>'}</div>
+    <div class="muted" style="font-size:12px">${esc(r.title)}</div><div>${flagTags(r.flags)}</div>
+    <div class="row" style="margin-top:8px"><button id="readAnalyze">Analyze Now &rarr;</button><button class="ghost" id="readQueue">+ Queue</button></div></div>`;
+  $("readAnalyze").onclick = () => {
+    document.querySelector('#tabs button[data-tab="t2"]').click();
+    if (r.combo) $("pbKit").value = "fmc";
+    prefillPreBuy({ id: "", title: r.title, model: r.model, price_php: r.price, url: "", flags: r.flags });
+  };
+  $("readQueue").onclick = () => {
+    deals.unshift(normalizeDeal({ id: "photo-" + Date.now().toString(36), title: r.title || "From photo", model: r.model, price_php: r.price, flags: r.flags }));
+    store.set("deals", deals); renderQueue(); toast("Queued"); SFX.blip();
+  };
+}
+
+/* Camera: snap a listing shown on another screen or phone */
+let camStream = null;
+$("btnCam").onclick = async () => {
+  if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { toast("No camera here. Use Upload screenshot.", true); return; }
+  try {
+    camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+    const v = $("camVideo"); v.srcObject = camStream;
+    $("camModal").classList.add("on"); await v.play(); SFX.blip();
+  } catch (e) { stopCam(); toast("Camera is blocked or missing. Allow camera access, or use Upload screenshot.", true); }
+};
+function stopCam() { if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; } }
+$("camClose").onclick = () => $("camModal").classList.remove("on");
+// Stop the camera whenever its window closes (Close, Esc or the phone's Back button).
+new MutationObserver(() => { if (!$("camModal").classList.contains("on")) stopCam(); })
+  .observe($("camModal"), { attributes: true, attributeFilter: ["class"] });
+$("camSnap").onclick = () => {
+  const v = $("camVideo");
+  if (!v.videoWidth) { toast("Camera is not ready yet.", true); return; }
+  const c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight;
+  const g = c.getContext("2d"); g.filter = "grayscale(1) contrast(1.4)"; g.drawImage(v, 0, 0);
+  $("camModal").classList.remove("on"); SFX.ok();
+  setShot(c.toDataURL("image/jpeg", 0.92));
+};
+$("shotIn").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; const r = new FileReader(); r.onload = () => setShot(r.result); r.readAsDataURL(f); };
 document.addEventListener("paste", e => {
   const item = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith("image/"));
   if (!item) return; const r = new FileReader(); r.onload = () => { setShot(r.result); toast("Screenshot pasted"); }; r.readAsDataURL(item.getAsFile());
@@ -2989,7 +3095,7 @@ $("pbCopy").onclick = () => copy($("pbScript").value);
 $("pbQueue").onclick = () => {
   const r = analyze();
   ledger.unshift({ id: Date.now().toString(36), type: "RTF FLIP", item: $("pbModel").value, cost: (+$("pbAsk").value + +$("pbRepair").value),
-    target: r.resale, net: r.net, status: "ACTIVE", added: new Date().toISOString().slice(0, 10) });
+    target: r.resale, net: r.net, status: "ACTIVE", added: new Date().toISOString().slice(0, 10), t: Date.now() });
   store.set("ledger", ledger); renderLedger(); toast("Saved to ledger as RTF FLIP"); SFX.ok();
 };
 
@@ -3039,8 +3145,8 @@ function renderLedger() {
 }
 $("ledBody").addEventListener("click", e => {
   const s = e.target.dataset.st, d = e.target.dataset.del;
-  if (s !== undefined) { ledger[s].status = ledger[s].status === "ACTIVE" ? "SOLD" : "ACTIVE"; SFX.tick(); }
-  if (d !== undefined) { ledger.splice(+d, 1); SFX.whoosh(); }
+  if (s !== undefined) { ledger[s].status = ledger[s].status === "ACTIVE" ? "SOLD" : "ACTIVE"; ledger[s].t = Date.now(); SFX.tick(); }
+  if (d !== undefined) { tombs[ledger[+d].id] = Date.now(); store.set("tombs", tombs); ledger.splice(+d, 1); SFX.whoosh(); }
   store.set("ledger", ledger); renderLedger();
 });
 function renderKpis() {
@@ -3058,7 +3164,7 @@ $("leSave").onclick = () => {
   const cost = +$("leCost").value || 0, target = +$("leTarget").value || 0;
   const net = $("leNet").value === "" ? null : +$("leNet").value;
   ledger.unshift({ id: Date.now().toString(36), type: $("leType").value, item: $("leItem").value.trim() || "Untitled",
-    cost, target, net, status: $("leStatus").value, added: new Date().toISOString().slice(0, 10) });
+    cost, target, net, status: $("leStatus").value, added: new Date().toISOString().slice(0, 10), t: Date.now() });
   store.set("ledger", ledger); $("addModal").classList.remove("on"); renderLedger(); SFX.ok(); toast("Entry saved");
 };
 $("ledCsv").onclick = () => exportFile("gabrielfpv_dji_ledger.csv", ledgerCsv(), "text/csv");
@@ -3118,6 +3224,173 @@ $("btnShare").onclick = () => {
 };
 $("shareClose").onclick = () => $("shareModal").classList.remove("on");
 $("shareCopy").onclick = () => copy(APK_URL);
+$("webLink").href = WEB_URL; $("webLink").textContent = WEB_URL;
+$("webLink").onclick = e => { if (IS_ANDROID) { e.preventDefault(); openExternal(WEB_URL); } };
+
+/* ---------- Cloud sync: your own Firebase Realtime Database, over its REST API ---------- */
+// Data lives at /users/<your uid>/ : deals {t,json}, checks {t,json}, ledger/<id> {...entry, t}, tombs/<id> = deleted time.
+let sync = store.get("sync", null);      // { dbUrl, apiKey, email, uid, refreshToken } - never the password
+let idToken = "", idTokenExp = 0, syncBusy = false, syncAgain = false, syncTimer = 0, liveTimer = 0, es = null;
+let syncState = "off", syncDetail = "";
+
+function onLocalChange(k) {
+  if (SYNC_KEYS[k]) store.set(SYNC_KEYS[k], Date.now());
+  if (sync) { clearTimeout(syncTimer); syncTimer = setTimeout(syncNow, 1500); }
+}
+function setSyncState(state, detail) {
+  syncState = state; syncDetail = detail || "";
+  const label = { off: "Sync: Off", syncing: "Sync: ...", ok: "Sync: On", offline: "Sync: Offline", error: "Sync: Error" }[state];
+  $("btnSync").textContent = label;
+  $("btnSync").style.borderColor = state === "error" ? "var(--red)" : state === "ok" ? "var(--green)" : "";
+  $("syncSignedOut").style.display = sync ? "none" : "";
+  $("syncSignedIn").style.display = sync ? "" : "none";
+  $("syWho").textContent = sync ? sync.email : "";
+  $("syncMsg").textContent = syncDetail;
+}
+function fbError(j, status) {
+  const m = (j && j.error && (j.error.message || j.error)) || ("HTTP " + status);
+  const known = {
+    EMAIL_EXISTS: "That email already has an account. Tap Sign in.",
+    EMAIL_NOT_FOUND: "Wrong email or password.", INVALID_PASSWORD: "Wrong email or password.",
+    INVALID_LOGIN_CREDENTIALS: "Wrong email or password.",
+    OPERATION_NOT_ALLOWED: "Turn on Email/Password in Firebase Authentication first.",
+    ADMIN_ONLY_OPERATION: "New accounts are turned off in Firebase. Tap Sign in instead.",
+    "Permission denied": "Firebase refused. Check the database rules (see the guide)."
+  };
+  const key = Object.keys(known).find(k => String(m).startsWith(k));
+  if (key) return known[key];
+  if (/API key not valid|API_KEY_INVALID/i.test(m)) return "The Web API key is wrong.";
+  if (/WEAK_PASSWORD/.test(m)) return "Use a password of at least 6 characters.";
+  return String(m);
+}
+async function fbFetch(url, opts) {
+  let r;
+  try { r = await fetch(url, opts); }
+  catch (e) { const err = new Error("You are offline. Changes will sync when you are back online."); err.offline = true; throw err; }
+  const j = await r.json().catch(() => null);
+  if (!r.ok) throw new Error(fbError(j, r.status));
+  return j;
+}
+async function getToken() {
+  if (idToken && Date.now() < idTokenExp - 60000) return idToken;
+  const j = await fbFetch(`https://securetoken.googleapis.com/v1/token?key=${encodeURIComponent(sync.apiKey)}`, {
+    method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: "grant_type=refresh_token&refresh_token=" + encodeURIComponent(sync.refreshToken) });
+  idToken = j.id_token; idTokenExp = Date.now() + (+j.expires_in) * 1000;
+  sync.refreshToken = j.refresh_token; store.set("sync", sync);
+  return idToken;
+}
+async function dbCall(method, body) {
+  const url = `${sync.dbUrl}/users/${sync.uid}.json?auth=${await getToken()}`;
+  return fbFetch(url, { method, body: body === undefined ? undefined : JSON.stringify(body) });
+}
+function applyRemote(fn) { applyingRemote = true; try { fn(); } finally { applyingRemote = false; } }
+// Firebase sorts keys and drops empty fields, so compare entries in that same form.
+function canon(o) {
+  if (Array.isArray(o)) return "[" + o.map(canon).join(",") + "]";
+  if (o && typeof o === "object") return "{" + Object.keys(o).filter(k => o[k] != null).sort().map(k => JSON.stringify(k) + ":" + canon(o[k])).join(",") + "}";
+  return JSON.stringify(o);
+}
+
+async function syncNow() {
+  if (!sync) return;
+  if (syncBusy) { syncAgain = true; return; }
+  syncBusy = true; setSyncState("syncing", syncDetail);
+  try {
+    const remote = (await dbCall("GET")) || {};
+    const out = {};
+    let localChanged = false;
+
+    // deals and checklist: the newest whole copy wins
+    for (const [key, tKey] of [["deals", "dealsT"], ["checks", "checksT"]]) {
+      // Data saved before sync existed has no time yet: give it the oldest possible time so it still uploads.
+      const hasData = key === "deals" ? deals.length > 0 : Object.keys(checks).length > 0;
+      const r = remote[key] || { t: 0 }, lt = store.get(tKey, 0) || (hasData ? 1 : 0);
+      if ((r.t || 0) > lt) {
+        const v = JSON.parse(r.json || (key === "deals" ? "[]" : "{}"));
+        applyRemote(() => { if (key === "deals") { deals = v.map(normalizeDeal); store.set("deals", deals); } else { checks = v; store.set("checks", checks); } store.set(tKey, r.t); });
+        localChanged = true;
+      } else if (lt > (r.t || 0)) out[key] = { t: lt, json: JSON.stringify(key === "deals" ? deals : checks) };
+    }
+
+    // deleted ledger entries: keep the latest delete time from both sides
+    const rTombs = remote.tombs || {};
+    for (const id in rTombs) if (!(tombs[id] >= rTombs[id])) { tombs[id] = rTombs[id]; localChanged = true; }
+    for (const id in tombs) if (!(rTombs[id] >= tombs[id])) out["tombs/" + id] = tombs[id];
+
+    // ledger: entry by entry, the most recently changed copy wins; deletes win if newer
+    const rLed = remote.ledger || {}, lLed = Object.fromEntries(ledger.map(e => [e.id, e]));
+    const merged = [];
+    for (const id of new Set([...Object.keys(rLed), ...Object.keys(lLed)])) {
+      const r = rLed[id], l = lLed[id];
+      const win = !r ? l : !l ? r : ((r.t || 0) > (l.t || 0) ? r : l);
+      if (tombs[id] && tombs[id] >= (win.t || 0)) { if (r) out["ledger/" + id] = null; if (l) localChanged = true; continue; }
+      merged.push(win);
+      if (win !== l) localChanged = true;
+      if (!r || canon(r) !== canon(win)) out["ledger/" + id] = win;
+    }
+
+    if (Object.keys(out).length) await dbCall("PATCH", out);
+    if (localChanged) {
+      merged.sort((a, b) => parseInt(b.id, 36) - parseInt(a.id, 36));
+      applyRemote(() => { ledger = merged; store.set("ledger", ledger); store.set("tombs", tombs); });
+      renderQueue(); renderLedger(); renderChecklist();
+    }
+    setSyncState("ok", "Last synced " + new Date().toLocaleTimeString());
+  } catch (e) {
+    setSyncState(e.offline ? "offline" : "error", e.message);
+  } finally {
+    syncBusy = false;
+    if (syncAgain) { syncAgain = false; syncNow(); }
+  }
+}
+
+// Live updates: the database tells us when the other device changes something.
+function startLive() {
+  stopLive();
+  if (!sync || !window.EventSource) return;
+  getToken().then(tok => {
+    es = new EventSource(`${sync.dbUrl}/users/${sync.uid}.json?auth=${tok}`);
+    const kick = () => { clearTimeout(liveTimer); liveTimer = setTimeout(syncNow, 700); };
+    es.addEventListener("put", kick);
+    es.addEventListener("patch", kick);
+    es.addEventListener("auth_revoked", () => { idToken = ""; startLive(); });
+    es.addEventListener("cancel", () => setSyncState("error", "Firebase refused. Check the database rules (see the guide)."));
+  }).catch(e => setSyncState(e.offline ? "offline" : "error", e.message));
+}
+function stopLive() { if (es) { es.close(); es = null; } }
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden || !sync) return;
+  syncNow();
+  if (!es || es.readyState === 2) startLive();
+});
+
+async function signIn(create) {
+  const dbUrl = $("syDb").value.trim().replace(/\/+$/, ""), apiKey = $("syKey").value.trim();
+  const email = $("syEmail").value.trim(), password = $("syPass").value;
+  if (!/^https:\/\/[^/]+\.(firebaseio\.com|firebasedatabase\.app)$/.test(dbUrl)) return setSyncState("off", "Paste the Database URL from Firebase. It starts with https:// and ends with firebaseio.com or firebasedatabase.app.");
+  if (!apiKey || !email || !password) return setSyncState("off", "Fill in all four boxes.");
+  setSyncState("syncing", create ? "Creating your account..." : "Signing in...");
+  try {
+    const j = await fbFetch(`https://identitytoolkit.googleapis.com/v1/accounts:${create ? "signUp" : "signInWithPassword"}?key=${encodeURIComponent(apiKey)}`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password, returnSecureToken: true }) });
+    sync = { dbUrl, apiKey, email, uid: j.localId, refreshToken: j.refreshToken };
+    idToken = j.idToken; idTokenExp = Date.now() + (+j.expiresIn) * 1000;
+    store.set("sync", sync); $("syPass").value = "";
+    toast(create ? "Account created. Syncing..." : "Signed in. Syncing..."); SFX.ok();
+    await syncNow(); startLive();
+  } catch (e) { setSyncState(e.offline ? "offline" : "off", e.message); SFX.err(); }
+}
+$("btnSync").onclick = () => { setSyncState(syncState, syncDetail); $("syncModal").classList.add("on"); };
+$("syncClose").onclick = () => $("syncModal").classList.remove("on");
+$("sySignIn").onclick = () => signIn(false);
+$("syCreate").onclick = () => signIn(true);
+$("sySyncNow").onclick = () => syncNow();
+$("sySignOut").onclick = () => {
+  stopLive(); sync = null; idToken = ""; store.set("sync", null);
+  setSyncState("off", "Signed out. Your data stays on this device."); toast("Signed out of sync");
+};
 
 /* ---------- Links shared into the app from Facebook / Carousell (Android) ---------- */
 window.onAndroidShare = text => {
@@ -3129,6 +3402,8 @@ window.onAndroidShare = text => {
 
 /* ---------- Init ---------- */
 renderQueue(); renderLedger(); renderChecklist();
+setSyncState(sync ? "syncing" : "off", sync ? "Connecting..." : "");
+if (sync) { syncNow(); startLive(); }
 if (IS_ANDROID) { try { window.onAndroidShare(window.AndroidBridge.getSharedText()); } catch (e) {} }
 window.addEventListener("pywebviewready", () => {
   if (!deals.length) $("btnLoadDisk").click();

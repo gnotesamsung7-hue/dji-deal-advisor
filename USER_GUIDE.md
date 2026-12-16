@@ -1,12 +1,12 @@
 # GabrielFPV DJI Deal Advisor – User Guide
 
-Version 2.2.0 · Updated 2026-12-16
+Version 2.3.0 · Updated 2026-12-16
 
 ## What it is
 
 The DJI Deal Advisor helps you judge DJI drone deals in Quezon City. It shows which listings are worth buying to fly, and which are worth taking apart for parts. It also tracks your money in a simple ledger.
 
-It runs on your Android phone and on your Windows PC.
+It runs on your Android phone, in any web browser, and on your Windows PC. Cloud sync keeps them all the same.
 
 ## What you need
 
@@ -18,7 +18,7 @@ It runs on your Android phone and on your Windows PC.
 - A Windows 11 PC
 - The files in the `desktop` folder, plus `www/index.html`
 
-Screenshot reading (OCR) needs internet on both.
+Screenshot reading (OCR) and cloud sync need internet.
 
 ## Getting started on your phone
 
@@ -30,6 +30,13 @@ Screenshot reading (OCR) needs internet on both.
 4. If your phone asks, allow installs from your browser. Then go back and tap **Install**.
 5. If Play Protect warns you, tap **More details**, then **Install anyway**. This shows because the app is not from the Play Store.
 6. Open **DJI Deal Advisor**. The boot screen runs. Tap to skip it.
+
+## Open the web version
+
+Open this link in any browser, on a PC or a phone:
+`gnotesamsung7-hue.github.io/dji-deal-advisor`
+
+It works like the phone app. To scan Facebook Marketplace, you still need the PC program.
 
 ## Getting started on your PC
 
@@ -48,6 +55,18 @@ Screenshot reading (OCR) needs internet on both.
 5. Tap **Analyze Now →** to check it, or **+ Queue** to save it for later.
 
 You can also copy a link and paste it into the **Quick-paste** box. Then tap **Extract items**.
+
+### Read a listing with the camera
+
+1. Go to **1 Deal Queue**.
+2. Tap **Camera**. The first time, allow camera access.
+3. Point the camera at the listing on another phone or a PC screen.
+4. Fill the frame with the title and price. Hold still.
+5. Tap **Snap & read**. Wait a few seconds.
+6. A **Read from photo** box shows the model, price and warnings.
+7. Tap **Analyze Now →** to check the deal in **2 Pre-Buy**. Or tap **+ Queue** to save it.
+
+Check the price and model before you trust the verdict. The reader can make mistakes.
 
 ### Read a price from a screenshot
 
@@ -116,10 +135,27 @@ The four boxes at the top show your money in stock, your profit so far, your ave
 2. On your phone, the file goes to **Downloads/GabrielFPV**.
 3. On your PC, the file goes to the app folder.
 
+### Keep your phone and PC the same (cloud sync)
+
+First, set up Firebase once. See **Set up cloud sync** below.
+
+1. Tap **Sync: Off**.
+2. Paste your **Database URL** and **Web API key**.
+3. Type your email and password.
+4. On the first device, tap **Create account**. On every other device, tap **Sign in**.
+5. The button changes to **Sync: On**.
+
+After that, changes copy to your other devices by themselves. Deals, the ledger and the checklist all sync.
+
+- **Sync: Offline** means you have no internet. Your changes upload when you are back online.
+- **Sync: Error** means something is wrong. Tap it to read the message.
+- To stop syncing on a device, tap **Sync: On**, then **Sign out**. Your data stays on that device.
+
 ### Share the app
 
 1. Tap **Share app**. A QR code appears.
 2. Let another phone scan it, or tap **Copy link** and send it.
+3. The web version link is under the QR code.
 
 To print a QR card, open `www/qr-card.html` on your PC and click **Print card**.
 
@@ -129,10 +165,28 @@ To print a QR card, open `www/qr-card.html` on your PC and click **Print card**.
 - Tap **Sound: On** to mute the beeps. Use the slider for volume.
 - Pick **FX: Lite** or **FX: Off** for a plainer, faster screen.
 
+## Set up cloud sync
+
+Do this once. It takes about 10 minutes on your PC.
+
+1. Open **console.firebase.google.com** and sign in with your Google account.
+2. Click **Create a project**. Name it `gabrielfpv-deals`. Turn off Google Analytics. Click **Create project**.
+3. In the left menu, open **Build → Authentication**. Click **Get started**.
+4. Click **Email/Password**. Turn on the first switch. Click **Save**.
+5. In the left menu, open **Build → Realtime Database**. Click **Create Database**.
+6. Pick **Singapore (asia-southeast1)**. Choose **Start in locked mode**. Click **Enable**.
+7. Copy the link at the top of the **Data** tab. This is your **Database URL**.
+8. Open the **Rules** tab. Delete everything. Paste the text from `firebase-rules.json` in the repo. Click **Publish**.
+9. Click the gear icon, then **Project settings**. Copy the **Web API key**.
+   If it is empty, add a web app first: click the **</>** icon, name it `deal-advisor`, and click **Register app**.
+10. Save the Database URL, Web API key, email and password in `Documents\Secrets\dji-deal-advisor\secrets.txt`. Copy the folder to your USB backup.
+11. Open the app and follow **Keep your phone and PC the same**.
+12. After your account works, go back to **Authentication → Settings → User actions**. Turn off **Enable create (sign-up)**. Then nobody else can make an account in your project.
+
 ## Tips
 
 - Back up after every busy day.
-- Your phone and your PC keep separate ledgers. Pick one as your main ledger.
+- Turn on cloud sync so your phone and PC keep the same ledger.
 - The market prices behind the verdicts were checked in December 2026. Prices drop over time, so check them every month.
 - Over 150 battery cycles lowers the resale estimate.
 - To update the app, scan the QR code again and install. Your data stays.
@@ -146,9 +200,14 @@ To print a QR card, open `www/qr-card.html` on your PC and click **Print card**.
 - If a backup does not appear, open your phone's **Files** app and look in **Downloads**, then **GabrielFPV**.
 - If **Open FB** does nothing, install the Facebook app or a browser.
 - If you see "Storage is full", tap **Backup** and then remove old ledger entries.
+- If **Camera** says it is blocked, allow camera access for the app in your phone settings. In a browser, tap the lock icon next to the address.
+- If the camera reads the wrong price, move closer, hold still, and try again. Or type the price in **2 Pre-Buy**.
+- If sync says "Wrong email or password", check them in your Secrets file.
+- If sync says "Firebase refused", paste the rules from `firebase-rules.json` again and click **Publish**.
+- If sync says "The Web API key is wrong", copy it again from **Project settings**.
 - If there is no sound, tap the screen once, then check **Sound** is on and the volume is up.
 - If the PC scan finds no listings, Facebook may have changed its page. Load a saved file instead.
 
 ## Version
 
-App version 2.2.0 · Released 2026-12-16
+App version 2.3.0 · Released 2026-12-16
