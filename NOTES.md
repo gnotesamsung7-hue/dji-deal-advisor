@@ -38,7 +38,15 @@ Source of truth for decisions. Update on every change.
 - **Alerts:** `alerts` per-record sync; made from STRONG BUY deals when scanner results load (manual or hourly auto-scan, headless). Dismiss = tomb `alerts~<id>`, so it never re-alerts. Phone: toast + `AndroidBridge.notify` (POST_NOTIFICATIONS, asked via `askNotify`). Only while the app process is alive; otherwise shown on next open. Real push (FCM) not built.
 - **Desktop bridge:** `trigger_playwright_scan(headless)`, `scan_status()`.
 - **Model detection:** the model named first in the text wins; ties → longer name (app and scanner).
-- **Neo 3D:** Three.js r149 (`www/lib/three.min.js`, MIT, loaded on demand). 17 procedural parts sized to the Neo (130×157×48.5 mm), exploded offsets per part, tap/pick → name + price from the Neo parts list. Additive glow on dark themes, normal shading on Daylight. Spin only in FX Full.
+- **Neo 3D:** Three.js r149 (`www/lib/three.min.js`, MIT, loaded on demand). Replaced in v2.6.0 by the 3D scan (see below).
+
+## v2.6.0: DJI Neo 3D scan + AR
+- Source: the user's STL scan "DJI_Neo_3d_Scan_vereinfacht_12MB.stl" (250,236 triangles, mm, Z-up). Simplified to 48,000 triangles (fast-simplification), centred, sat on the ground, turned Y-up and scaled to metres (153 × 49 × 126 mm). Saved as `www/models/dji-neo.glb` (1.1 MB, positions + normals + grey PBR material).
+- `www/models/dji-neo.js` holds the same GLB as base64 in a `<script>`, because the PC app opens the page from a file and `fetch()` of local files is blocked there. The viewer reads the GLB itself (tiny parser, one mesh) because GLTFLoader is not in the core three.min.js.
+- Look: rim-glow shader (brighter at the outline), additive on dark themes, normal blending on Daylight; flicker + spin only in FX Full. Camera steps back on portrait screens so the drone fits.
+- **AR:** Google Scene Viewer with `mode=ar_preferred`, model from GitHub Pages (`NEO_GLB_URL`). App: `AndroidBridge.openAR(url, title)`, explicit intent to the Google app, then to `com.google.ar.core` with `ar_only`, else a toast. Chrome on Android: `intent://arvr.google.com/scene-viewer/1.0...` link. PC/iPhone: message only (no USDZ for iPhone Quick Look).
+- Links: FPV portfolio `https://gnotesamsung7-hue.github.io/gabrielfpv/`, FPV Sim `https://github.com/gnotesamsung7-hue/fpv-motion-sim/releases/latest`.
+- Removed: procedural parts, exploded view, tap-to-pick. The Neo parts list stays as a read-only price list.
 - Sync: tombs key = id (ledger) or `<collection>~<id>`.
 
 ## Kits (v2.4.0)
@@ -101,6 +109,7 @@ GitHub Secrets (Repo → Settings → Secrets and variables → Actions → New 
 Losing the keystore means phones must uninstall the app to get updates (and lose their data). Keep the USB backup.
 
 ## Status
+- 2.6.0 (2026-12-16): DJI Neo 3D scan replaces the parts hologram; AR button; FPV portfolio and FPV Sim links. Tests: features 53/53, kits/dashboard 38/38, sync+camera 30/30, phone 25/25, models pass.
 - 2.5.0 (2026-12-16): batteries+hub, goggles, itemized parts-out, scam check, price log + editor, parts inventory, unit records, STRONG BUY alerts, Neo 3D. Tests: features 43/43, kits/dashboard 38/38, sync+camera 30/30, phone 25/25, models pass.
 - 2.4.0 (2026-12-16): 9 kits with per-model kit values, 5 colour themes, Dashboard tab, Mini 4 Pro benchmark 25,000. Tests: kits/dashboard 38/38, sync+camera 30/30, phone 25/25, models all pass.
 - 2.3.0 (2026-12-16): camera listing reader, web version (GitHub Pages), Firebase cloud sync. Two-device sync tested against a fake Firebase (30/30); not yet against real Firebase or on a real phone camera.

@@ -242,6 +242,27 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> openExternal(url));
         }
 
+        /** Opens a 3D model (.glb on https) in Google's Scene Viewer, starting in AR. Needs Google Play Services for AR. */
+        @JavascriptInterface
+        public void openAR(String fileUrl, String title) {
+            runOnUiThread(() -> {
+                if (fileUrl == null || !fileUrl.startsWith("https://")) return;
+                Uri.Builder u = Uri.parse("https://arvr.google.com/scene-viewer/1.0").buildUpon()
+                        .appendQueryParameter("file", fileUrl).appendQueryParameter("title", title == null ? "" : title);
+                Intent viaGoogle = new Intent(Intent.ACTION_VIEW, u.build().buildUpon().appendQueryParameter("mode", "ar_preferred").build());
+                viaGoogle.setPackage("com.google.android.googlequicksearchbox");
+                Intent viaArCore = new Intent(Intent.ACTION_VIEW, u.build().buildUpon().appendQueryParameter("mode", "ar_only").build());
+                viaArCore.setPackage("com.google.ar.core");
+                try { startActivity(viaGoogle); }
+                catch (android.content.ActivityNotFoundException e1) {
+                    try { startActivity(viaArCore); }
+                    catch (android.content.ActivityNotFoundException e2) {
+                        Toast.makeText(MainActivity.this, "AR needs the Google app or Google Play Services for AR.", Toast.LENGTH_LONG).show();
+                    }
+                }
+            });
+        }
+
         /** Saves a backup or ledger export to Downloads/GabrielFPV. */
         @JavascriptInterface
         public String saveFile(String name, String content) {

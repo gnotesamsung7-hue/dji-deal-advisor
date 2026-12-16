@@ -1,6 +1,6 @@
 # GabrielFPV DJI Deal Advisor – User Guide
 
-Version 2.5.0 · Updated 2026-12-16
+Version 2.6.0 · Updated 2026-12-16
 
 ## What it is
 
@@ -157,12 +157,21 @@ Each sign adds points. At 4 points the verdict changes to **PASS - SCAM RISK**. 
 3. Untick parts that are broken or missing.
 4. The total shows what you can earn by selling every ticked part.
 
-### See the DJI Neo parts in 3D
+### See the DJI Neo in 3D and AR
 
-1. Tap **DJI Neo 3D parts view**.
-2. Drag to turn the drone. Pinch or scroll to zoom.
-3. Tap **Exploded** to pull the parts apart. Tap **Assembled** to put them back. The **Explode** slider works too.
-4. Tap a part, or pick it in the list. Its name and used price appear.
+1. Tap **DJI Neo 3D view**. You find it in **2 Pre-Buy** and in **6 Parts**.
+2. A 3D scan of the DJI Neo appears. Drag to turn it. Pinch or scroll to zoom.
+3. Under the buttons you see each Neo part and its used price.
+
+To see the Neo in your room (AR, short for augmented reality):
+
+1. On your Android phone, tap **AR**.
+2. Google's 3D viewer opens. Point the camera at the floor or a table.
+3. The Neo appears at its real size. Walk around it, or drag it to move it.
+
+AR needs internet, and the Google app or Google Play Services for AR. On a PC, the **AR** button only shows a message.
+
+**FPV portfolio** opens the GabrielFPV website. **FPV Sim** opens the download page of Gabriel FPV Sim.
 
 ### Keep track of harvested parts
 
@@ -317,6 +326,8 @@ Do this once. It takes about 10 minutes on your PC.
 - If sync says "Firebase refused", paste the rules from `firebase-rules.json` again and click **Publish**.
 - If sync says "The Web API key is wrong", copy it again from **Project settings**.
 - If the 3D view stays empty, your phone or browser may not support 3D graphics. Try Chrome.
+- If **AR** does nothing or shows an error, install Google Play Services for AR from the Play Store. Check that you are online.
+- If AR says the model can't load, the web version may not be set up yet. See **Open the web version**.
 - If alerts don't reach your phone, check that sync is on in both apps and that the PC app is open.
 - If you get no notification, allow notifications for DJI Deal Advisor in your phone settings.
 - If unit photos don't show on your other device, paste the new rules from `firebase-rules.json` into Firebase again.
@@ -325,4 +336,4 @@ Do this once. It takes about 10 minutes on your PC.
 
 ## Version
 
-App version 2.5.0 · Released 2026-12-16
+App version 2.6.0 · Released 2026-12-16
