@@ -17,6 +17,7 @@ Source of truth for decisions. Update on every change.
 - `minSdk 26` (Android 8), `targetSdk 34` (avoids Android 15 forced edge-to-edge), `compileSdk 35`.
 - Built with AGP 8.7.3, Gradle 8.11.1 (installed by the workflow, no wrapper jar in the repo), Java 17.
 - Uses the Android SDK already on GitHub's ubuntu-latest runner. `android-actions/setup-android@v3` was removed: it asks sdkmanager for the old 'tools' package, which cmdline-tools 16 no longer has (build failed 2026-12-16).
+- `settings.gradle` tries Google's Maven Central mirror before mavenCentral(): the 2026-12-16 build could not download kotlin-stdlib-jdk8 1.9.20 (an AGP 8.7.3 dependency) from Maven Central.
 
 ## Android bridge (`window.AndroidBridge`)
 - `saveFile(name, content)` → Downloads/GabrielFPV (.json / .csv only). Android 8–9: app's own Downloads folder.
