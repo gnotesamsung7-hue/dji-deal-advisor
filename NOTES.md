@@ -16,6 +16,7 @@ Source of truth for decisions. Update on every change.
 - QR / download link: `https://github.com/gnotesamsung7-hue/dji-deal-advisor/releases/latest/download/dji-deal-advisor.apk`. Works only because the workflow uploads the asset under exactly that name to the latest release.
 - `minSdk 26` (Android 8), `targetSdk 34` (avoids Android 15 forced edge-to-edge), `compileSdk 35`.
 - Built with AGP 8.7.3, Gradle 8.11.1 (installed by the workflow, no wrapper jar in the repo), Java 17.
+- Uses the Android SDK already on GitHub's ubuntu-latest runner. `android-actions/setup-android@v3` was removed: it asks sdkmanager for the old 'tools' package, which cmdline-tools 16 no longer has (build failed 2026-12-16).
 
 ## Android bridge (`window.AndroidBridge`)
 - `saveFile(name, content)` → Downloads/GabrielFPV (.json / .csv only). Android 8–9: app's own Downloads folder.
