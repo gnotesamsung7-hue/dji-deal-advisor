@@ -1,0 +1,62 @@
+plugins {
+    id 'com.android.application'
+}
+
+// The app version is set in one place: const VERSION = "x.y.z" in www/index.html.
+def indexHtml = file("../../www/index.html").getText("UTF-8")
+def versionMatch = (indexHtml =~ /const VERSION = "([^"]+)"/)
+if (!versionMatch.find()) {
+    throw new GradleException("VERSION not found in www/index.html")
+}
+def appVersion = versionMatch.group(1)
+// GitHub Actions run number keeps going up, so every build can update the last one.
+def buildNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1") as int
+
+android {
+    namespace 'com.gabrielfpv.dealadvisor'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.gabrielfpv.dealadvisor'
+        minSdk 26
+        targetSdk 34
+        versionCode buildNumber
+        versionName appVersion
+    }
+
+    signingConfigs {
+        release {
+            // Filled from GitHub Secrets by the workflow. Never put real values here.
+            def keystorePath = System.getenv("KEYSTORE_PATH")
+            if (keystorePath) {
+                storeFile file(keystorePath)
+                storePassword System.getenv("KEYSTORE_PASSWORD")
+                keyAlias System.getenv("KEY_ALIAS")
+                keyPassword System.getenv("KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    // The web app in www/ is packed into the APK as-is.
+    sourceSets {
+        main {
+            assets.srcDirs = ['../../www']
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.12.1'
+}
