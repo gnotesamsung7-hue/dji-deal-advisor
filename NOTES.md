@@ -49,6 +49,16 @@ Source of truth for decisions. Update on every change.
 - Removed: procedural parts, exploded view, tap-to-pick. The Neo parts list stays as a read-only price list.
 - Sync: tombs key = id (ledger) or `<collection>~<id>`.
 
+## v2.7.0: Windows desktop app
+- `desktop/dji_advisor_desktop.py` is packaged by PyInstaller (one folder, `--windowed`) with `www/` bundled, then Inno Setup (`desktop/installer.iss`) makes `DJI-Deal-Advisor-Setup.exe`: per-user install in `%LOCALAPPDATA%\Programs\GabrielFPV DJI Deal Advisor`, no admin, Start-menu shortcut, optional desktop shortcut, uninstall in Windows Settings. AppId `C3101A47-2455-4195-86D2-0EC4741F9875` must never change (in-place updates).
+- Built in the `desktop` job of `build.yml` on windows-latest (pinned in `desktop/requirements.txt`). The job runs `--selftest` on the built app, opens the window for 25 s (checks the WebView saved-data folder appears, takes a screenshot artifact), compiles the installer, installs it silently and self-tests the installed copy. The `release` job publishes the APK and the installer together; it still publishes the APK if the Windows job fails.
+- Download link: `releases/latest/download/DJI-Deal-Advisor-Setup.exe`. Unsigned, so Windows SmartScreen shows "More info → Run anyway".
+- **Saved data fix:** pywebview's default `private_mode=True` threw the page's localStorage away on every restart. Now `private_mode=False`, `storage_path=%LOCALAPPDATA%\GabrielFPV\DJI Deal Advisor\WebView`.
+- Scan results and backups (installed app): `Documents\GabrielFPV DJI Deal Advisor` (real Documents, also when OneDrive moved it). Running from code still uses the `desktop` folder.
+- Scanner: Microsoft Edge (`channel="msedge"`), falls back to Playwright Chromium. Persistent profile (`...\GabrielFPV\DJI Deal Advisor\ScanBrowser`) keeps a Facebook login; a visible scan waits up to 3 minutes for a login first (`wait_for_login`).
+- Page links in the PC app go through `pywebview.api.open_url` (normal browser, http/https only).
+- Tests: browser suites 53/38/30/25 + models; bridge unit test; scan flow against fake Facebook pages (Edge fallback, saved login, login wait); frozen Linux build self-test; Windows self-test, window and installer checks in Actions.
+
 ## Kits (v2.4.0)
 - Benchmarks are for each model's base kit. `KIT_BASE[model]` says which controller that includes (none / basic / screen / goggles) and the used value of one battery.
 - `kitValue(model, kit)` = drone alone (benchmark − base controller − 1 battery) + chosen controller (`RC_PHP`, Avata 2 goggles override) + batteries (extra ones at 70%) + PHP 1,000 hub/bag for Fly More kits.
@@ -109,6 +119,7 @@ GitHub Secrets (Repo → Settings → Secrets and variables → Actions → New 
 Losing the keystore means phones must uninstall the app to get updates (and lose their data). Keep the USB backup.
 
 ## Status
+- 2.7.0 (2026-12-17): Windows desktop app with installer; PC data kept between restarts; scanner uses Edge and keeps the Facebook login.
 - 2.6.0 (2026-12-16): DJI Neo 3D scan replaces the parts hologram; AR button; FPV portfolio and FPV Sim links. Tests: features 53/53, kits/dashboard 38/38, sync+camera 30/30, phone 25/25, models pass.
 - 2.5.0 (2026-12-16): batteries+hub, goggles, itemized parts-out, scam check, price log + editor, parts inventory, unit records, STRONG BUY alerts, Neo 3D. Tests: features 43/43, kits/dashboard 38/38, sync+camera 30/30, phone 25/25, models pass.
 - 2.4.0 (2026-12-16): 9 kits with per-model kit values, 5 colour themes, Dashboard tab, Mini 4 Pro benchmark 25,000. Tests: kits/dashboard 38/38, sync+camera 30/30, phone 25/25, models all pass.

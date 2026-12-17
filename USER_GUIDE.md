@@ -1,6 +1,6 @@
 # GabrielFPV DJI Deal Advisor – User Guide
 
-Version 2.6.0 · Updated 2026-12-16
+Version 2.7.0 · Updated 2026-12-17
 
 ## What it is
 
@@ -14,9 +14,9 @@ It runs on your Android phone, in any web browser, and on your Windows PC. Cloud
 - An Android phone (Android 8 or newer)
 - Internet to download the app the first time
 
-**On your PC** (only for the Facebook Marketplace scan)
-- A Windows 11 PC
-- The files in the `desktop` folder, plus `www/index.html`
+**On your PC** (needed for the Facebook Marketplace scan)
+- A Windows 10 or 11 PC
+- Microsoft Edge (every Windows PC has it)
 
 Screenshot reading (OCR) and cloud sync need internet.
 
@@ -36,13 +36,23 @@ Screenshot reading (OCR) and cloud sync need internet.
 Open this link in any browser, on a PC or a phone:
 `gnotesamsung7-hue.github.io/dji-deal-advisor`
 
-It works like the phone app. To scan Facebook Marketplace, you still need the PC program.
+It works like the phone app. To scan Facebook Marketplace, you still need the PC app.
 
 ## Getting started on your PC
 
-1. Open the `desktop` folder.
-2. Double-click **dji_advisor_desktop.py**.
-3. The app opens on **1 Deal Queue**.
+1. On your PC, open this link:
+   `github.com/gnotesamsung7-hue/dji-deal-advisor/releases/latest/download/DJI-Deal-Advisor-Setup.exe`
+2. The file `DJI-Deal-Advisor-Setup.exe` downloads. It installs the app.
+3. Double-click it.
+4. If Windows says "Windows protected your PC", click **More info**, then **Run anyway**. This shows because the app has no paid publisher certificate.
+5. Tick **Put a shortcut on the desktop** if you want one. Click **Next**, then **Install**.
+6. The app opens on **1 Deal Queue**. Next time, open **GabrielFPV DJI Deal Advisor** from the Start menu.
+
+The app installs for you only, so it needs no admin password.
+
+To update, download and run the setup file again. Your deals, ledger and settings stay.
+
+To remove it, open Windows **Settings**, then **Apps**. Find **GabrielFPV DJI Deal Advisor** and click **Uninstall**.
 
 ## How to use it
 
@@ -80,9 +90,9 @@ If you are offline, the screenshot reader cannot load. Type the price by hand.
 
 ### Load deals from the PC scan
 
-1. On your PC, click **Run marketplace scan**. A browser window opens.
-2. When it finishes, click **Load latest from app folder**.
-3. To use the same deals on your phone, send `dji_marketplace_deals.json` to your phone.
+1. On your PC, click **Run marketplace scan**. An Edge window opens and searches Facebook Marketplace.
+2. When it finishes, click **Load latest scan**.
+3. To use the same deals on your phone, send `dji_marketplace_deals.json` to your phone. You find it in **Documents**, in the **GabrielFPV DJI Deal Advisor** folder.
 4. On your phone, tap **Choose File** and pick that file.
 
 No scan yet? Tap **Load QC sample deals** to try the app.
@@ -252,7 +262,7 @@ A sale counts on the day you tap **ACTIVE** to change it to **SOLD** in **4 Ledg
 
 1. Tap **Backup**.
 2. On your phone, the file goes to **Downloads/GabrielFPV**.
-3. On your PC, the file goes to the app folder.
+3. On your PC, the file goes to **Documents**, in the **GabrielFPV DJI Deal Advisor** folder.
 
 ### Keep your phone and PC the same (cloud sync)
 
@@ -333,7 +343,10 @@ Do this once. It takes about 10 minutes on your PC.
 - If unit photos don't show on your other device, paste the new rules from `firebase-rules.json` into Firebase again.
 - If there is no sound, tap the screen once, then check **Sound** is on and the volume is up.
 - If the PC scan finds no listings, Facebook may have changed its page. Load a saved file instead.
+- If the scan window shows a Facebook login, log in there within 3 minutes. The scan then goes on. The app remembers the login for later scans, also the hourly ones.
+- If Windows blocks the setup file, click **More info**, then **Run anyway**. On a work PC, your IT rules may block apps from outside. Use the web version there.
+- If the PC app opens a blank window, install the Microsoft Edge WebView2 Runtime from Microsoft's website, then open the app again.
 
 ## Version
 
-App version 2.6.0 · Released 2026-12-16
+App version 2.7.0 · Released 2026-12-17

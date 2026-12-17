@@ -22,6 +22,8 @@ from urllib.parse import quote
 APP_DIR = Path(__file__).resolve().parent
 OUT_JSON = APP_DIR / "dji_marketplace_deals.json"
 OUT_CSV = APP_DIR / "dji_marketplace_deals.csv"
+# The scan browser's own profile. A Facebook login made in the scan window is kept here for the next scans.
+PROFILE_DIR = APP_DIR / "scan-browser-profile"
 
 SEARCH_LOCATION = "Quezon City"
 SEARCH_TERMS = [
@@ -60,6 +62,7 @@ BENCHMARKS_PHP = {
 # Selectors kept in one place for easy updates when Facebook changes.
 SELECTORS = {
     "listing_link": 'a[href*="/marketplace/item/"]',
+    "login_field": 'input[name="email"], input[name="pass"]',
 }
 
 RUSH_WORDS = re.compile(r"\b(urgent|rush|asap|today only|need cash|must sell)\b", re.I)
@@ -129,12 +132,15 @@ def scrape(headless=False, status=print):
     with sync_playwright() as p:
         # Microsoft Edge is on every Windows PC, so the installed app needs no browser download.
         # Falls back to Playwright's own Chromium (after "playwright install chromium").
+        PROFILE_DIR.mkdir(parents=True, exist_ok=True)
+        opts = dict(headless=headless, viewport={"width": 1280, "height": 900})
         try:
-            browser = p.chromium.launch(headless=headless, channel="msedge")
+            context = p.chromium.launch_persistent_context(str(PROFILE_DIR), channel="msedge", **opts)
         except Exception:
-            browser = p.chromium.launch(headless=headless)
-        context = browser.new_context(viewport={"width": 1280, "height": 900})
+            context = p.chromium.launch_persistent_context(str(PROFILE_DIR), **opts)
         page = context.new_page()
+        if not headless:
+            wait_for_login(page, status)
         for term in SEARCH_TERMS:
             url = (f"https://www.facebook.com/marketplace/search/?query={quote(term)}"
                    f"&locale=en_US&exact=false")
@@ -164,8 +170,24 @@ def scrape(headless=False, status=print):
             except Exception as exc:  # keep scanning other models
                 status(f"  skipped {term}: {exc}")
             time.sleep(1.5)
-        browser.close()
+        context.close()
     return list(results.values())
+
+
+def wait_for_login(page, status, minutes=3):
+    """If Facebook asks to log in, give the user time to log in in the scan window. The login is kept."""
+    try:
+        page.goto("https://www.facebook.com/marketplace/", timeout=45000)
+        page.wait_for_timeout(2500)
+        login = page.locator(SELECTORS["login_field"])
+        if login.count() == 0:
+            return
+        status(f"Facebook wants a login. Log in in the scan window (you have {minutes} minutes).")
+        end = time.time() + minutes * 60
+        while time.time() < end and login.count() > 0:
+            page.wait_for_timeout(3000)
+    except Exception as exc:
+        status(f"  login check skipped: {exc}")
 
 
 def build_deals(raw_items):

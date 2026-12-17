@@ -118,6 +118,11 @@ jobs:
           $alive = -not $p.HasExited
           $web = Test-Path "$store\EBWebView"
           Write-Host "Still running: $alive   Saved-data folder made by the page: $web"
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $img = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($img).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $img.Save("$PWD\pc-app-window.png")
           if ($alive) { Stop-Process -Id $p.Id -Force }
           if (-not $alive -or -not $web) { Write-Error "The app window did not start"; exit 1 }
 
@@ -138,6 +143,13 @@ jobs:
           Get-Content installed.txt
           if ($p.ExitCode -ne 0) { exit 1 }
           "{0:N1} MB" -f ((Get-Item dist\DJI-Deal-Advisor-Setup.exe).Length / 1MB)
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pc-app-window-screenshot
+          path: pc-app-window.png
+          if-no-files-found: ignore
 
       - uses: actions/upload-artifact@v4
         with:

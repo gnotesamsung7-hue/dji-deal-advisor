@@ -68,6 +68,7 @@ class DesktopBridge:
             return f"Scanner not available: {exc}"
         DATA_DIR.mkdir(parents=True, exist_ok=True)
         watcher.OUT_JSON, watcher.OUT_CSV = DEALS_JSON, DEALS_CSV
+        watcher.PROFILE_DIR = STORAGE_DIR.parent / "ScanBrowser"   # keeps the Facebook login, away from Documents
 
         def worker():
             SCAN.update(running=True, error="")

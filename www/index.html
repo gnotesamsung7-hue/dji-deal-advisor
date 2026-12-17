@@ -208,7 +208,7 @@ body.fx-off .neo-scan { display: none; }
       <div class="drop" id="drop">Drag <b>dji_marketplace_deals.json</b> or <b>.csv</b> here, or
         <input type="file" id="fileIn" accept=".json,.csv" style="border:none;background:none">
         <div style="margin-top:8px"><button class="ghost" id="btnSample">Load QC sample deals</button>
-        <button class="ghost pc-only" id="btnLoadDisk">Load latest from app folder</button>
+        <button class="ghost pc-only" id="btnLoadDisk">Load latest scan</button>
         <button class="ghost pc-only" id="btnScan">Run marketplace scan</button></div>
         <div class="pc-only" style="margin-top:8px"><label style="display:inline;color:var(--text)"><input type="checkbox" id="autoScan"> Auto-scan every hour (PC app) and send STRONG BUY alerts to my phone</label>
           <div id="autoScanMsg" class="muted" style="font-size:12px"></div></div>
@@ -3145,8 +3145,8 @@ const SAMPLE = [
 $("btnSample").onclick = () => { deals = SAMPLE.map(normalizeDeal); store.set("deals", deals); renderQueue(); SFX.ok(); toast("Sample QC deals loaded"); };
 $("btnLoadDisk").onclick = async () => {
   if (window.pywebview && window.pywebview.api) {
-    try { const txt = await window.pywebview.api.load_latest_deals(); if (txt) { ingest(txt, "dji_marketplace_deals.json", true); makeAlerts(deals); } else toast("No deals file in the app folder yet.", true); }
-    catch (e) { toast("Could not read the app folder: " + e, true); }
+    try { const txt = await window.pywebview.api.load_latest_deals(); if (txt) { ingest(txt, "dji_marketplace_deals.json", true); makeAlerts(deals); } else toast("No scan results yet. Click Run marketplace scan first.", true); }
+    catch (e) { toast("Could not read the scan results: " + e, true); }
   } else toast("Disk load works in the desktop app only. Use the file picker here.", true);
 };
 $("btnScan").onclick = () => {
@@ -3966,7 +3966,7 @@ function exportFile(name, content, mime) {
   }
   if (window.pywebview && window.pywebview.api) {
     window.pywebview.api.save_backup_to_disk(name, content)
-      .then(r => toast(r || `Saved ${name} to the app folder`)).catch(e => toast("Save failed: " + e, true));
+      .then(r => toast(r || `Saved ${name}`)).catch(e => toast("Save failed: " + e, true));
     return;
   }
   const blob = new Blob([content], { type: mime + ";charset=utf-8" });
