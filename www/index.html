@@ -2794,7 +2794,7 @@ var qrcode = function() {
 "use strict";
 
 /* ---------- Version (the only place to change it; the Android build reads it too) ---------- */
-const VERSION = "2.6.0";
+const VERSION = "2.7.0";
 const APK_URL = "https://github.com/gnotesamsung7-hue/dji-deal-advisor/releases/latest/download/dji-deal-advisor.apk";
 const WEB_URL = "https://gnotesamsung7-hue.github.io/dji-deal-advisor/";
 document.querySelectorAll(".ver").forEach(el => el.textContent = VERSION);
@@ -3955,6 +3955,7 @@ $("chkReset").onclick = () => { checks = {}; store.set("checks", checks); render
 /* ---------- Backup ---------- */
 function openExternal(url) {
   if (IS_ANDROID) { window.AndroidBridge.openUrl(url); return; }
+  if (window.pywebview && window.pywebview.api && window.pywebview.api.open_url) { window.pywebview.api.open_url(url); return; }  // PC app: normal browser
   window.open(url, "_blank", "noopener");
 }
 function exportFile(name, content, mime) {

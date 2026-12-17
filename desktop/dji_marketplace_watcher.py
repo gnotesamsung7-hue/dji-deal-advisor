@@ -127,7 +127,12 @@ def scrape(headless=False, status=print):
 
     results = {}
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=headless)
+        # Microsoft Edge is on every Windows PC, so the installed app needs no browser download.
+        # Falls back to Playwright's own Chromium (after "playwright install chromium").
+        try:
+            browser = p.chromium.launch(headless=headless, channel="msedge")
+        except Exception:
+            browser = p.chromium.launch(headless=headless)
         context = browser.new_context(viewport={"width": 1280, "height": 900})
         page = context.new_page()
         for term in SEARCH_TERMS:

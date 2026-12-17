@@ -1,11 +1,10 @@
-name: Build APK
+name: Build APK and PC app
 
 on:
   push:
     branches: [main]
     paths-ignore:
       - '**.md'
-      - 'desktop/**'
   workflow_dispatch:
 
 permissions:
@@ -14,10 +13,13 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
     steps:
       - uses: actions/checkout@v4
 
       - name: Check the QR card version matches the app
+        id: ver
         run: |
           APP=$(grep -oP 'const VERSION = "\K[^"]+' www/index.html)
           CARD=$(grep -oP 'id="cardVersion">\K[^<]+' www/qr-card.html)
@@ -27,6 +29,7 @@ jobs:
             exit 1
           fi
           echo "APP_VERSION=$APP" >> "$GITHUB_ENV"
+          echo "version=$APP" >> "$GITHUB_OUTPUT"
 
       - name: Check the signing secrets are set
         env:
@@ -78,12 +81,88 @@ jobs:
           name: dji-deal-advisor-apk
           path: dji-deal-advisor.apk
 
-      # The QR code points to releases/latest/download/dji-deal-advisor.apk,
-      # so the file name here must stay exactly dji-deal-advisor.apk.
+  desktop:
+    # Windows PC app: PyInstaller bundles Python, the page and the scanner; Inno Setup makes the installer.
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install the packaging tools
+        run: python -m pip install -r desktop/requirements.txt
+
+      - name: Build the app folder
+        run: >
+          pyinstaller --noconfirm --windowed --name "DJI Deal Advisor"
+          --icon desktop/app.ico --add-data "www;www" --paths desktop
+          --hidden-import dji_marketplace_watcher --distpath dist --workpath build
+          desktop/dji_advisor_desktop.py
+
+      - name: Self-test the built app
+        run: |
+          $p = Start-Process -FilePath "dist\DJI Deal Advisor\DJI Deal Advisor.exe" -ArgumentList "--selftest", "$PWD\selftest.txt" -Wait -PassThru
+          Get-Content selftest.txt
+          if ($p.ExitCode -ne 0) { Write-Error "Self-test failed"; exit 1 }
+
+      - name: Open the app window for 25 seconds
+        run: |
+          $p = Start-Process -FilePath "dist\DJI Deal Advisor\DJI Deal Advisor.exe" -PassThru
+          Start-Sleep -Seconds 25
+          $store = "$env:LOCALAPPDATA\GabrielFPV\DJI Deal Advisor\WebView"
+          $alive = -not $p.HasExited
+          $web = Test-Path "$store\EBWebView"
+          Write-Host "Still running: $alive   Saved-data folder made by the page: $web"
+          if ($alive) { Stop-Process -Id $p.Id -Force }
+          if (-not $alive -or -not $web) { Write-Error "The app window did not start"; exit 1 }
+
+      - name: Make the installer
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
+          $ver = [regex]::Match((Get-Content www\index.html -Raw), 'const VERSION = "([^"]+)"').Groups[1].Value
+          & $iscc "/DMyAppVersion=$ver" desktop\installer.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Install it silently and self-test the installed app
+        run: |
+          Start-Process -FilePath dist\DJI-Deal-Advisor-Setup.exe -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait
+          $exe = "$env:LOCALAPPDATA\Programs\GabrielFPV DJI Deal Advisor\DJI Deal Advisor.exe"
+          if (-not (Test-Path $exe)) { Write-Error "Installed app not found"; exit 1 }
+          $p = Start-Process -FilePath $exe -ArgumentList "--selftest", "$PWD\installed.txt" -Wait -PassThru
+          Get-Content installed.txt
+          if ($p.ExitCode -ne 0) { exit 1 }
+          "{0:N1} MB" -f ((Get-Item dist\DJI-Deal-Advisor-Setup.exe).Length / 1MB)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dji-deal-advisor-setup
+          path: dist/DJI-Deal-Advisor-Setup.exe
+
+  release:
+    # Publishes the phone app even if the PC app build fails, so phone updates never wait on Windows.
+    needs: [build, desktop]
+    if: always() && needs.build.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      # The QR code points to releases/latest/download/dji-deal-advisor.apk and the guide to
+      # releases/latest/download/DJI-Deal-Advisor-Setup.exe, so these file names must not change.
       - name: Publish as the latest release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ env.APP_VERSION }}-build${{ github.run_number }}
-          name: DJI Deal Advisor v${{ env.APP_VERSION }} (build ${{ github.run_number }})
-          files: dji-deal-advisor.apk
+          tag_name: v${{ needs.build.outputs.version }}-build${{ github.run_number }}
+          name: DJI Deal Advisor v${{ needs.build.outputs.version }} (build ${{ github.run_number }})
+          files: |
+            dist/dji-deal-advisor.apk
+            dist/DJI-Deal-Advisor-Setup.exe
           make_latest: true
